@@ -3,7 +3,7 @@ use crate::{
     cpu_sensor::{self, Permission, Poll},
     history::*,
     metrics,
-    settings::{self, Settings},
+    settings::{self, Settings, WindowState},
     taskbar_graph::{self, Frame, METRICS},
     updates,
 };
@@ -247,6 +247,7 @@ struct App {
     graph: Graph,
     frame_plot: Option<RECT>,
     frame_changing: bool,
+    restoring_window: bool,
     strokes: rendering::StrokeBuffer,
     hits: Vec<Hit>,
     available: [bool; 6],
@@ -308,6 +309,22 @@ impl App {
         if self.persist {
             let _ = self.settings.save();
         }
+    }
+    unsafe fn remember_window(&mut self, hwnd: HWND) {
+        let visible = IsWindowVisible(hwnd) != 0;
+        if visible {
+            self.update_position(hwnd);
+        }
+        self.settings.window_state = if !visible && self.settings.tray_enabled {
+            WindowState::Tray
+        } else if IsIconic(hwnd) != 0 {
+            WindowState::Minimized
+        } else if IsZoomed(hwnd) != 0 {
+            WindowState::Maximized
+        } else {
+            WindowState::Normal
+        };
+        self.save_settings();
     }
     unsafe fn update_position(&mut self, hwnd: HWND) {
         if IsIconic(hwnd) != 0 || IsZoomed(hwnd) != 0 {
@@ -1002,9 +1019,7 @@ unsafe fn command(hwnd: HWND, ptr: *mut App, id: usize) {
             }
         }
         EXIT_APP => {
-            if IsWindowVisible(hwnd) != 0 {
-                (*ptr).update_position(hwnd);
-            }
+            (*ptr).remember_window(hwnd);
             DestroyWindow(hwnd);
             return;
         }
@@ -1420,7 +1435,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 (*ptr).frame_plot = None;
             }
             if w as u32 == SIZE_MINIMIZED {
-                hide(hwnd, ptr);
+                if !(*ptr).restoring_window {
+                    hide(hwnd, ptr);
+                }
             } else {
                 if w as u32 == SIZE_RESTORED && !(*ptr).frame_changing {
                     (*ptr).update_position(hwnd);
@@ -1626,10 +1643,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             0
         }
         WM_ENDSESSION if w != 0 => {
-            if IsWindowVisible(hwnd) != 0 {
-                (*ptr).update_position(hwnd);
-            }
-            (*ptr).save_settings();
+            (*ptr).remember_window(hwnd);
             0
         }
         crate::packaged_startup::STARTUP_RESULT => {
@@ -1687,6 +1701,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 .auto_exit
                 .is_some_and(|seconds| (*ptr).started.elapsed().as_secs() >= seconds)
             {
+                (*ptr).remember_window(hwnd);
                 DestroyWindow(hwnd);
             }
             0
@@ -1706,10 +1721,6 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             0
         }
         WM_DESTROY => {
-            if IsWindowVisible(hwnd) != 0 {
-                (*ptr).update_position(hwnd);
-            }
-            (*ptr).save_settings();
             if (*ptr).settings.tray_enabled {
                 Shell_NotifyIconW(NIM_DELETE, &(*ptr).tray);
             }
@@ -1752,6 +1763,7 @@ pub fn run(
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let instance = GetModuleHandleW(null());
+        let auto_start = args.iter().any(|arg| arg == "--tray");
         let test_mode = args.iter().any(|s| {
             matches!(
                 s.as_str(),
@@ -1774,7 +1786,7 @@ pub fn run(
         }
         if GetLastError() == ERROR_ALREADY_EXISTS {
             let existing = FindWindowW(class_name.as_ptr(), null());
-            if !existing.is_null() {
+            if !auto_start && !existing.is_null() {
                 ShowWindow(existing, SW_RESTORE);
                 PostMessageW(existing, WM_COMMAND, 305, 0);
                 SetForegroundWindow(existing);
@@ -1858,6 +1870,7 @@ pub fn run(
             graph: Graph::default(),
             frame_plot: None,
             frame_changing: false,
+            restoring_window: true,
             strokes: Default::default(),
             hits: Vec::new(),
             available: [false; 6],
@@ -1994,10 +2007,27 @@ pub fn run(
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
             );
         }
-        if !args.iter().any(|s| s == "--tray") || !tray_ok {
-            ShowWindow(hwnd, SW_SHOW);
+        let state = app.settings.window_state;
+        if state != WindowState::Tray || !tray_ok {
+            let command = match state {
+                WindowState::Minimized => SW_SHOWMINNOACTIVE,
+                WindowState::Maximized => SW_SHOWMAXIMIZED,
+                _ if auto_start => SW_SHOWNOACTIVATE,
+                _ => SW_SHOWNORMAL,
+            };
+            ShowWindow(hwnd, command);
+            // Windows may use the launcher's STARTUPINFO for the first ShowWindow.
+            let matches = IsWindowVisible(hwnd) != 0
+                && (IsIconic(hwnd) != 0) == (state == WindowState::Minimized)
+                && (IsZoomed(hwnd) != 0) == (state == WindowState::Maximized);
+            if !matches {
+                ShowWindow(hwnd, command);
+            }
         }
-        if IsWindowVisible(hwnd) != 0 || app.settings.taskbar_metric.is_some() {
+        app.restoring_window = false;
+        if (IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0)
+            || app.settings.taskbar_metric.is_some()
+        {
             SetTimer(hwnd, 1, 1000, None);
         }
         if app.auto_exit.is_some() || app.test_ui || app.snapshot.is_some() {

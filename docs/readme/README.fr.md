@@ -48,4 +48,6 @@ Faites un clic droit et choisissez **Sauvegarder les paramètres** pour enregist
 
 « À propos de cette application » dans le menu contextuel affiche la version en cours et les liens vers les applications de l’éditeur sur GitHub et le Microsoft Store.
 
+La position, la taille et l’état d’affichage de la fenêtre sont restaurés au prochain démarrage, y compris à la connexion à Windows.
+
 [Politique de confidentialité (japonais)](../privacy.md) · [Licence MIT](../../LICENSE) · [Mentions de tiers](../../THIRD_PARTY_NOTICES.txt)

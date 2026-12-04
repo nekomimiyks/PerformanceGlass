@@ -48,4 +48,6 @@
 
 从右键菜单打开“关于此应用”，可查看当前运行的版本，以及发布者在 GitHub 和 Microsoft Store 上的应用链接。
 
+下次启动应用时会恢复窗口的位置、大小和显示状态，包括登录 Windows 时自动启动。
+
 [隐私政策（日文）](../privacy.md) · [MIT 许可证](../../LICENSE) · [第三方声明](../../THIRD_PARTY_NOTICES.txt)

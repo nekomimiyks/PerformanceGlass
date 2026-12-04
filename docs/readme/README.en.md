@@ -48,4 +48,6 @@ Right-click and choose **Back up settings** to save a `.pgbackup` file. Choose *
 
 Open About this app from the right-click menu to see the running version and links to the publisher’s apps on GitHub and Microsoft Store.
 
+The window’s position, size, and display state are restored when the app starts again, including at Windows sign-in.
+
 [Privacy policy (Japanese)](../privacy.md) · [MIT license](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.txt)

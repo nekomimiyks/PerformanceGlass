@@ -48,4 +48,6 @@ Clique com o botão direito e escolha **Fazer backup das configurações** para 
 
 A opção “Sobre este aplicativo” no menu de contexto mostra a versão em execução e links para os aplicativos do editor no GitHub e na Microsoft Store.
 
+A posição, o tamanho e o estado da janela são restaurados ao iniciar o aplicativo novamente, inclusive na entrada no Windows.
+
 [Política de privacidade (japonês)](../privacy.md) · [Licença MIT](../../LICENSE) · [Avisos de terceiros](../../THIRD_PARTY_NOTICES.txt)

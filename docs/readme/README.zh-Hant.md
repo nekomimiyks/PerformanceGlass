@@ -48,4 +48,6 @@
 
 從右鍵選單開啟「關於此應用程式」，可查看目前執行的版本，以及發行者在 GitHub 和 Microsoft Store 上的應用程式連結。
 
+下次啟動應用程式時會還原視窗的位置、大小和顯示狀態，包括登入 Windows 時自動啟動。
+
 [隱私權政策（日文）](../privacy.md) · [MIT 授權條款](../../LICENSE) · [第三方聲明](../../THIRD_PARTY_NOTICES.txt)

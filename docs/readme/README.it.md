@@ -48,4 +48,6 @@ Fai clic con il tasto destro e scegli **Salva backup delle impostazioni** per sa
 
 «Informazioni sull’app» nel menu contestuale mostra la versione in uso e i collegamenti alle app dell’editore su GitHub e Microsoft Store.
 
+La posizione, le dimensioni e lo stato della finestra vengono ripristinati al prossimo avvio, anche all’accesso a Windows.
+
 [Informativa sulla privacy (giapponese)](../privacy.md) · [Licenza MIT](../../LICENSE) · [Avvisi di terze parti](../../THIRD_PARTY_NOTICES.txt)

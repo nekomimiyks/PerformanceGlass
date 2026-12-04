@@ -48,4 +48,6 @@ Haz clic derecho y selecciona **Hacer copia de seguridad de la configuración** 
 
 «Acerca de esta aplicación» en el menú contextual muestra la versión en ejecución y enlaces a las aplicaciones del editor en GitHub y Microsoft Store.
 
+La posición, el tamaño y el estado de la ventana se restauran al volver a iniciar la aplicación, incluido el inicio de sesión en Windows.
+
 [Política de privacidad (japonés)](../privacy.md) · [Licencia MIT](../../LICENSE) · [Avisos de terceros](../../THIRD_PARTY_NOTICES.txt)

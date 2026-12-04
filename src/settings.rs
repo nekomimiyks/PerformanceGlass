@@ -47,6 +47,36 @@ fn write_atomic(path: &Path, content: &str) -> io::Result<()> {
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WindowState {
+    #[default]
+    Normal,
+    Minimized,
+    Maximized,
+    Tray,
+}
+
+impl WindowState {
+    fn parse(value: &str) -> Self {
+        match value {
+            "minimized" => Self::Minimized,
+            "maximized" => Self::Maximized,
+            "tray" => Self::Tray,
+            _ => Self::Normal,
+        }
+    }
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Normal => "normal",
+            Self::Minimized => "minimized",
+            Self::Maximized => "maximized",
+            Self::Tray => "tray",
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Settings {
     pub language: Option<crate::i18n::Language>,
@@ -68,6 +98,7 @@ pub struct Settings {
     pub x: i32,
     pub y: i32,
     pub window_dpi: Option<u32>,
+    pub window_state: WindowState,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -91,6 +122,7 @@ impl Default for Settings {
             x: i32::MIN,
             y: i32::MIN,
             window_dpi: None,
+            window_state: WindowState::Normal,
         }
     }
 }
@@ -153,6 +185,7 @@ impl Settings {
                         "window_dpi" => {
                             s.window_dpi = value.parse().ok().filter(|dpi| (48..=960).contains(dpi))
                         }
+                        "window_state" => s.window_state = WindowState::parse(value),
                         _ => {}
                     }
                 }
@@ -202,18 +235,20 @@ impl Settings {
         if !body.lines().eq(settings.preferences_text().lines()) {
             return Err(io::ErrorKind::InvalidData.into());
         }
-        // Keep this installation's elevation and update-check preferences.
+        // Keep this installation's runtime and permission settings.
         settings.cpu_permission = self.cpu_permission;
         settings.cpu_temperature = self.cpu_temperature;
         settings.cpu_helper_enabled = self.cpu_helper_enabled;
         settings.auto_update = self.auto_update;
         settings.last_update_notice = self.last_update_notice;
+        settings.window_state = self.window_state;
         Ok(settings)
     }
     fn to_text(&self) -> String {
         format!(
-            "{}cpu_permission={}\ncpu_temperature={}\ncpu_helper_enabled={}\nauto_update={}\nlast_update_notice={}\n",
+            "{}window_state={}\ncpu_permission={}\ncpu_temperature={}\ncpu_helper_enabled={}\nauto_update={}\nlast_update_notice={}\n",
             self.preferences_text(),
+            self.window_state.key(),
             self.cpu_permission.key(),
             self.cpu_temperature as u8,
             self.cpu_helper_enabled as u8,
@@ -405,6 +440,33 @@ mod tests {
         assert_eq!(previous.taskbar_metric, Some(0));
         assert_eq!(previous.cpu_permission, Permission::Ask);
         assert!(!previous.tray_enabled);
+    }
+
+    #[test]
+    fn last_window_state_round_trips_and_is_local_to_the_installation() {
+        for state in [
+            WindowState::Normal,
+            WindowState::Minimized,
+            WindowState::Maximized,
+            WindowState::Tray,
+        ] {
+            let settings = Settings {
+                window_state: state,
+                ..Settings::default()
+            };
+            assert_eq!(Settings::from_text(&settings.to_text()).window_state, state);
+            let backup = format!(
+                "{BACKUP_HEADER}\n{}",
+                Settings::default().preferences_text()
+            );
+            assert_eq!(settings.parse_backup(&backup).unwrap().window_state, state);
+        }
+        for previous in ["tray_enabled=1\n", "window_state=unknown\n"] {
+            assert_eq!(
+                Settings::from_text(previous).window_state,
+                WindowState::Normal
+            );
+        }
     }
     #[test]
     fn language_setting_roundtrip_and_old_settings() {

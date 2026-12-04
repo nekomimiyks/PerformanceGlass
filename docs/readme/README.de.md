@@ -48,4 +48,6 @@ Wähle im Kontextmenü **Einstellungen sichern**, um eine `.pgbackup`-Datei zu s
 
 „Über diese App“ im Kontextmenü zeigt die laufende Version und Links zu den Apps des Herausgebers auf GitHub und im Microsoft Store.
 
+Position, Größe und Anzeigezustand des Fensters werden beim nächsten Start wiederhergestellt, auch bei der Windows-Anmeldung.
+
 [Datenschutzerklärung (Japanisch)](../privacy.md) · [MIT-Lizenz](../../LICENSE) · [Hinweise zu Drittanbietern](../../THIRD_PARTY_NOTICES.txt)
