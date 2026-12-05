@@ -17,7 +17,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex,
     },
-    time::Instant,
+    time::{Duration, Instant},
 };
 use windows_sys::Win32::{
     Foundation::*,
@@ -497,21 +497,39 @@ unsafe fn hide(hwnd: HWND, ptr: *mut App) {
         && (Shell_NotifyIconW(NIM_MODIFY, &(*ptr).tray) != 0 || (*ptr).tray_add(hwnd))
     {
         ShowWindow(hwnd, SW_HIDE);
-        if (*ptr).settings.taskbar_metric.is_none() {
-            KillTimer(hwnd, 1);
-        }
-    } else {
-        if IsIconic(hwnd) == 0 {
-            ShowWindow(hwnd, SW_MINIMIZE);
-        }
+    } else if IsIconic(hwnd) == 0 {
+        ShowWindow(hwnd, SW_MINIMIZE);
     }
+    sync_graph_timer(hwnd, ptr);
 }
 
-unsafe fn show(hwnd: HWND, _ptr: *mut App) {
-    ShowWindow(hwnd, SW_RESTORE);
+unsafe fn show(hwnd: HWND, ptr: *mut App) {
+    // A tray-only startup can defer the first ShowWindow until this request.
+    // Windows can use the launcher's hidden/minimized show command that first time.
+    for _ in 0..2 {
+        let command = if IsIconic(hwnd) != 0 {
+            SW_RESTORE
+        } else {
+            SW_SHOW
+        };
+        ShowWindow(hwnd, command);
+        if IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0 {
+            break;
+        }
+    }
     SetForegroundWindow(hwnd);
-    SetTimer(hwnd, 1, 1000, None);
+    sync_graph_timer(hwnd, ptr);
     InvalidateRect(hwnd, null(), 0);
+}
+
+unsafe fn sync_graph_timer(hwnd: HWND, ptr: *mut App) {
+    if (IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0)
+        || (*ptr).settings.taskbar_metric.is_some()
+    {
+        SetTimer(hwnd, 1, 1000, None);
+    } else {
+        KillTimer(hwnd, 1);
+    }
 }
 
 unsafe fn update_taskbar_icon(hwnd: HWND, ptr: *mut App) {
@@ -823,6 +841,7 @@ unsafe fn apply_backup(hwnd: HWND, ptr: *mut App, restored: Settings) {
     (*ptr).update_position(hwnd);
     (*ptr).save_settings();
     update_taskbar_icon(hwnd, ptr);
+    sync_graph_timer(hwnd, ptr);
     InvalidateRect(hwnd, null(), 0);
 }
 
@@ -973,13 +992,7 @@ unsafe fn command(hwnd: HWND, ptr: *mut App, id: usize) {
         {
             (*ptr).settings.taskbar_metric = id.checked_sub(taskbar_graph::MENU_BASE + 1);
             update_taskbar_icon(hwnd, ptr);
-            if IsWindowVisible(hwnd) == 0 {
-                if (*ptr).settings.taskbar_metric.is_some() {
-                    SetTimer(hwnd, 1, 1000, None);
-                } else {
-                    KillTimer(hwnd, 1);
-                }
-            }
+            sync_graph_timer(hwnd, ptr);
         }
         400..=412 => {
             (*ptr).settings.language = id
@@ -1790,6 +1803,28 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
     }
 }
 
+unsafe fn request_existing_window(class_name: &[u16]) {
+    // A logon launch can own the mutex before creating its window.
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        let existing = FindWindowW(class_name.as_ptr(), null());
+        if !existing.is_null() {
+            let mut owner = 0;
+            GetWindowThreadProcessId(existing, &mut owner);
+            if owner != 0 {
+                AllowSetForegroundWindow(owner);
+            }
+            if PostMessageW(existing, WM_COMMAND, 305, 0) != 0 {
+                return;
+            }
+        }
+        if Instant::now() >= deadline {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 pub fn run(
     data: Arc<Mutex<History>>,
     cpu_temperature_state: Arc<AtomicBool>,
@@ -1822,11 +1857,8 @@ pub fn run(
             return Err(tr("アプリの起動ロックを作成できません。").into());
         }
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            let existing = FindWindowW(class_name.as_ptr(), null());
-            if !auto_start && !existing.is_null() {
-                ShowWindow(existing, SW_RESTORE);
-                PostMessageW(existing, WM_COMMAND, 305, 0);
-                SetForegroundWindow(existing);
+            if !auto_start {
+                request_existing_window(&class_name);
             }
             CloseHandle(mutex);
             return Ok(());
@@ -2067,11 +2099,7 @@ pub fn run(
             }
         }
         app.restoring_window = false;
-        if (IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0)
-            || app.settings.taskbar_metric.is_some()
-        {
-            SetTimer(hwnd, 1, 1000, None);
-        }
+        sync_graph_timer(hwnd, &mut *app);
         if app.auto_exit.is_some() || app.test_ui || app.snapshot.is_some() {
             SetTimer(hwnd, 2, 1000, None);
         }

@@ -2,6 +2,58 @@
 //! with --test-ui; never persists settings or changes system display settings.
 use super::*;
 
+#[test]
+fn manual_launch_reaches_window_created_after_request() {
+    use std::sync::mpsc::{channel, RecvTimeoutError};
+
+    unsafe {
+        let name = wide(&format!("{CLASS}.LateWindowTest.{}", std::process::id()));
+        let instance = GetModuleHandleW(null());
+        let class = WNDCLASSW {
+            hInstance: instance,
+            lpszClassName: name.as_ptr(),
+            lpfnWndProc: Some(DefWindowProcW),
+            ..zeroed()
+        };
+        assert_ne!(RegisterClassW(&class), 0);
+        let (started, wait_started) = channel();
+        let (finished, wait_finished) = channel();
+        let target = name.clone();
+        std::thread::spawn(move || {
+            started.send(()).unwrap();
+            request_existing_window(&target);
+            let _ = finished.send(());
+        });
+        wait_started.recv_timeout(Duration::from_secs(3)).unwrap();
+        let early = wait_finished.recv_timeout(Duration::from_millis(150));
+        let hwnd = CreateWindowExW(
+            0,
+            name.as_ptr(),
+            null(),
+            WS_POPUP,
+            0,
+            0,
+            10,
+            10,
+            null_mut(),
+            null_mut(),
+            instance,
+            null(),
+        );
+        assert!(!hwnd.is_null());
+        // The owner thread does not pump messages until the requesting thread returns.
+        let finished = wait_finished.recv_timeout(Duration::from_secs(4));
+        let mut message: MSG = zeroed();
+        let received = PeekMessageW(&mut message, hwnd, WM_COMMAND, WM_COMMAND, PM_REMOVE);
+        DestroyWindow(hwnd);
+        UnregisterClassW(name.as_ptr(), instance);
+        assert_eq!(early, Err(RecvTimeoutError::Timeout));
+        assert_eq!(finished, Ok(()));
+        assert_ne!(received, 0);
+        assert_eq!(message.wParam, 305);
+    }
+}
+
 #[derive(Default)]
 struct TooltipVisibility {
     show: u32,
@@ -485,6 +537,32 @@ pub(super) unsafe fn run(hwnd: HWND, ptr: *mut App) {
                 .qa_errors
                 .push("mini graph did not restore the standard icon".into());
         }
+        ShowWindow(hwnd, SW_SHOWMAXIMIZED);
+        ShowWindow(hwnd, SW_HIDE);
+        SendMessageW(hwnd, WM_COMMAND, 305, 0);
+        if IsWindowVisible(hwnd) == 0 || IsZoomed(hwnd) == 0 {
+            (*ptr).qa_errors.push("show lost maximized state".into());
+        }
+        ShowWindow(hwnd, SW_RESTORE);
+        ShowWindow(hwnd, SW_HIDE);
+        KillTimer(hwnd, 1);
+        let standard = (*ptr).settings.clone();
+        let mut graph = standard.clone();
+        graph.taskbar_metric = Some(0);
+        apply_backup(hwnd, ptr, graph);
+        if KillTimer(hwnd, 1) == 0 {
+            (*ptr)
+                .qa_errors
+                .push("restored tray graph has no timer".into());
+        }
+        SetTimer(hwnd, 1, 1000, None);
+        apply_backup(hwnd, ptr, standard);
+        if KillTimer(hwnd, 1) != 0 {
+            (*ptr)
+                .qa_errors
+                .push("restored standard tray icon kept its timer".into());
+        }
+        show(hwnd, ptr);
         (*ptr).settings.taskbar_metric = metric;
         update_taskbar_icon(hwnd, ptr);
         SendMessageW(hwnd, WM_COMMAND, 310, 0);

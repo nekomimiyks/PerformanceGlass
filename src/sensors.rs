@@ -165,12 +165,17 @@ impl Sensors {
             self.provider_check = None;
             return [f32::NAN, gpu];
         }
+        [self.read_cpu(crate::cpu_sensor::temperature()), gpu]
+    }
+
+    fn read_cpu(&mut self, integrated: f32) -> f32 {
+        if integrated.is_finite() {
+            self.cpu = None;
+            self.provider_check = None;
+            return integrated;
+        }
         // Only probe WMI if a real sensor exporter is already running. This
         // avoids starting the WMI provider/service on the normal lightweight path.
-        let integrated = crate::cpu_sensor::temperature();
-        if integrated.is_finite() {
-            return [integrated, gpu];
-        }
         if self.cpu.is_none()
             && self
                 .provider_check
@@ -181,10 +186,32 @@ impl Sensors {
                 self.cpu = CpuReader::start(namespace).ok();
             }
         }
-        [
-            self.cpu.as_ref().map_or(f32::NAN, CpuReader::temperature),
-            gpu,
-        ]
+        self.cpu.as_ref().map_or(f32::NAN, CpuReader::temperature)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn integrated_reading_stops_wmi_and_allows_the_next_fallback_probe() {
+        let (stop, worker) = mpsc::channel();
+        let mut sensors = Sensors {
+            adapters: Vec::new(),
+            last_enumeration: Instant::now(),
+            provider_check: Some(Instant::now()),
+            cpu: Some(CpuReader {
+                latest: Arc::new(Mutex::new(Some((Instant::now(), 42.0)))),
+                _stop: stop,
+            }),
+        };
+        assert_eq!(sensors.read_cpu(f32::NAN), 42.0);
+        assert_eq!(sensors.read_cpu(51.0), 51.0);
+        assert_eq!(worker.try_recv(), Err(mpsc::TryRecvError::Disconnected));
+        assert!(sensors.provider_check.is_none());
+        sensors.read_cpu(f32::NAN);
+        assert!(sensors.provider_check.is_some());
     }
 }
 

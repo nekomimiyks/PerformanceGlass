@@ -22,15 +22,25 @@ New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $stage = Join-Path $OutputDirectory ('msix-stage-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
-Copy-Item -LiteralPath $Executable -Destination (Join-Path $stage 'PerformanceGlass.exe')
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE'),(Join-Path $PSScriptRoot 'THIRD_PARTY_NOTICES.txt') -Destination $stage
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'store\Assets') -Destination (Join-Path $stage 'Assets') -Recurse
-[xml]$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'store\AppxManifest.xml') -Raw -Encoding UTF8
-$manifest.Package.Identity.Name = $PackageName
-$manifest.Package.Identity.Publisher = $PackagePublisher
-$manifest.Package.Identity.Version = "$version.0"
-$manifest.Save((Join-Path $stage 'AppxManifest.xml'))
-$output = Join-Path $OutputDirectory "PerformanceGlass-$version-x64.msix"
-& $makeAppx pack /d $stage /p $output /o
-if ($LASTEXITCODE -ne 0) { throw 'MSIXパッケージの検証・作成に失敗しました。' }
+try {
+    Copy-Item -LiteralPath $Executable -Destination (Join-Path $stage 'PerformanceGlass.exe')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE'),(Join-Path $PSScriptRoot 'THIRD_PARTY_NOTICES.txt') -Destination $stage
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'store\Assets') -Destination (Join-Path $stage 'Assets') -Recurse
+    [xml]$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'store\AppxManifest.xml') -Raw -Encoding UTF8
+    $manifest.Package.Identity.Name = $PackageName
+    $manifest.Package.Identity.Publisher = $PackagePublisher
+    $manifest.Package.Identity.Version = "$version.0"
+    $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
+    $output = Join-Path $OutputDirectory "PerformanceGlass-$version-x64.msix"
+    & $makeAppx pack /d $stage /p $output /o
+    if ($LASTEXITCODE -ne 0) { throw 'MSIXパッケージの検証・作成に失敗しました。' }
+} finally {
+    $resolvedStage = (Resolve-Path -LiteralPath $stage).ProviderPath
+    if ([IO.Path]::GetDirectoryName($resolvedStage).TrimEnd('\') -ne $OutputDirectory.TrimEnd('\') -or
+        $resolvedStage -ne $stage -or
+        (Get-Item -LiteralPath $stage).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
+        throw 'MSIX作業フォルダーの場所を確認できません。'
+    }
+    Remove-Item -LiteralPath $resolvedStage -Recurse -Force
+}
 Write-Output $output
