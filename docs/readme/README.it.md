@@ -50,4 +50,6 @@ Fai clic con il tasto destro e scegli **Salva backup delle impostazioni** per sa
 
 La posizione, le dimensioni e lo stato della finestra vengono ripristinati al prossimo avvio, anche all’accesso a Windows.
 
+La versione di Microsoft Store può riavviarsi automaticamente dopo un aggiornamento che la chiude mentre è in esecuzione.
+
 [Informativa sulla privacy (giapponese)](../privacy.md) · [Licenza MIT](../../LICENSE) · [Avvisi di terze parti](../../THIRD_PARTY_NOTICES.txt)

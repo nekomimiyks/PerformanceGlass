@@ -50,4 +50,6 @@ Pilih “Tentang aplikasi ini” dari menu klik kanan untuk melihat versi yang s
 
 Posisi, ukuran, dan status tampilan jendela dipulihkan saat aplikasi dijalankan kembali, termasuk saat masuk ke Windows.
 
+Edisi Microsoft Store dapat dimulai ulang secara otomatis setelah pembaruan yang menutup aplikasi saat sedang berjalan.
+
 [Kebijakan privasi (bahasa Jepang)](../privacy.md) · [Lisensi MIT](../../LICENSE) · [Pemberitahuan pihak ketiga](../../THIRD_PARTY_NOTICES.txt)

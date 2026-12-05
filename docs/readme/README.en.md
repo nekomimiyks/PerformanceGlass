@@ -50,4 +50,6 @@ Open About this app from the right-click menu to see the running version and lin
 
 The window’s position, size, and display state are restored when the app starts again, including at Windows sign-in.
 
+The Microsoft Store edition can now restart after an app update closes it while it is running.
+
 [Privacy policy (Japanese)](../privacy.md) · [MIT license](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.txt)

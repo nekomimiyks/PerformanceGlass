@@ -47,6 +47,8 @@ Microsoft Storeからも入手できます。[Microsoft Store版](https://apps.m
 
 ## 操作
 
+Microsoft Store版は、実行中にアプリの更新で閉じられた場合、更新後にWindowsから再起動できるようになりました。
+
 終了時のウィンドウの位置、サイズ、表示状態を、次回起動時やWindowsへのログオン時に復元します。
 
 右クリックメニューの「アプリについて」で、起動中のバージョンとGitHub・Microsoft Storeの公開アプリへのリンクを確認できます。

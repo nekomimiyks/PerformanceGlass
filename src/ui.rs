@@ -4,6 +4,7 @@ use crate::{
     history::*,
     metrics,
     settings::{self, Settings, WindowState},
+    store_restart,
     taskbar_graph::{self, Frame, METRICS},
     updates,
 };
@@ -21,7 +22,7 @@ use std::{
 use windows_sys::Win32::{
     Foundation::*,
     Graphics::{Dwm::*, Gdi::*},
-    System::{LibraryLoader::*, Registry::*, Threading::*},
+    System::{LibraryLoader::*, Recovery::UnregisterApplicationRestart, Registry::*, Threading::*},
     UI::{
         Controls::{Dialogs::*, *},
         HiDpi::*,
@@ -248,6 +249,8 @@ struct App {
     frame_plot: Option<RECT>,
     frame_changing: bool,
     restoring_window: bool,
+    store_restart_status: Option<i32>,
+    store_update_pending: bool,
     strokes: rendering::StrokeBuffer,
     hits: Vec<Hit>,
     available: [bool; 6],
@@ -1019,6 +1022,12 @@ unsafe fn command(hwnd: HWND, ptr: *mut App, id: usize) {
             }
         }
         EXIT_APP => {
+            if (*ptr)
+                .store_restart_status
+                .is_some_and(|status| status >= 0)
+            {
+                UnregisterApplicationRestart();
+            }
             (*ptr).remember_window(hwnd);
             DestroyWindow(hwnd);
             return;
@@ -1626,6 +1635,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             command(hwnd, ptr, w & 0xffff);
             0
         }
+        WM_CLOSE if (*ptr).store_update_pending => {
+            // Store may send WM_CLOSE as a fallback after WM_QUERYENDSESSION.
+            DestroyWindow(hwnd);
+            0
+        }
         WM_CLOSE => {
             command(
                 hwnd,
@@ -1642,8 +1656,29 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             hide(hwnd, ptr);
             0
         }
-        WM_ENDSESSION if w != 0 => {
-            (*ptr).remember_window(hwnd);
+        WM_QUERYENDSESSION if (*ptr).store_restart_status.is_some() => {
+            let ending_for_update = store_restart::is_update_close(l as u32);
+            if ending_for_update && !(*ptr).store_update_pending {
+                (*ptr).remember_window(hwnd);
+                if (*ptr).store_restart_status.is_some_and(|status| status < 0) {
+                    (*ptr).store_restart_status = Some(store_restart::register());
+                }
+            }
+            (*ptr).store_update_pending = ending_for_update;
+            1
+        }
+        WM_ENDSESSION => {
+            if w == 0 {
+                (*ptr).store_update_pending = false;
+            } else {
+                if !(*ptr).store_update_pending {
+                    (*ptr).remember_window(hwnd);
+                }
+                if (*ptr).store_restart_status.is_some() && store_restart::is_update_close(l as u32)
+                {
+                    DestroyWindow(hwnd);
+                }
+            }
             0
         }
         crate::packaged_startup::STARTUP_RESULT => {
@@ -1763,7 +1798,9 @@ pub fn run(
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let instance = GetModuleHandleW(null());
-        let auto_start = args.iter().any(|arg| arg == "--tray");
+        let auto_start = args
+            .iter()
+            .any(|arg| arg == "--tray" || arg == store_restart::ARGUMENT);
         let test_mode = args.iter().any(|s| {
             matches!(
                 s.as_str(),
@@ -1858,11 +1895,11 @@ pub fn run(
                     .map(|(w, h)| (w.parse::<i32>().ok(), h.parse::<i32>().ok()))
             })
             .and_then(|(w, h)| Some((w?, h?)));
+        let packaged = crate::packaged_startup::is_packaged();
         let mut app = Box::new(App {
             data,
             settings,
-            update_check: (!test_mode && !crate::packaged_startup::is_packaged())
-                .then(updates::Check::default),
+            update_check: (!test_mode && !packaged).then(updates::Check::default),
             palette: Palette::new(false),
             scale,
             fonts: Fonts::new(scale),
@@ -1871,6 +1908,8 @@ pub fn run(
             frame_plot: None,
             frame_changing: false,
             restoring_window: true,
+            store_restart_status: None,
+            store_update_pending: false,
             strokes: Default::default(),
             hits: Vec::new(),
             available: [false; 6],
@@ -1992,6 +2031,9 @@ pub fn run(
                 }
                 SetWindowPos(hwnd, null_mut(), x, y, width, height, flags);
             }
+        }
+        if packaged && !test_mode {
+            app.store_restart_status = Some(store_restart::register());
         }
         app.tooltip.create(hwnd);
         app.theme(hwnd);

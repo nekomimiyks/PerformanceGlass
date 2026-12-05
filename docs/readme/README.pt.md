@@ -50,4 +50,6 @@ A opção “Sobre este aplicativo” no menu de contexto mostra a versão em ex
 
 A posição, o tamanho e o estado da janela são restaurados ao iniciar o aplicativo novamente, inclusive na entrada no Windows.
 
+A edição da Microsoft Store pode reiniciar automaticamente após uma atualização que a feche enquanto está em execução.
+
 [Política de privacidade (japonês)](../privacy.md) · [Licença MIT](../../LICENSE) · [Avisos de terceiros](../../THIRD_PARTY_NOTICES.txt)

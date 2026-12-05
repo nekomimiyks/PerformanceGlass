@@ -50,4 +50,6 @@ Haz clic derecho y selecciona **Hacer copia de seguridad de la configuración** 
 
 La posición, el tamaño y el estado de la ventana se restauran al volver a iniciar la aplicación, incluido el inicio de sesión en Windows.
 
+La versión de Microsoft Store puede volver a iniciarse automáticamente si se cierra durante una actualización.
+
 [Política de privacidad (japonés)](../privacy.md) · [Licencia MIT](../../LICENSE) · [Avisos de terceros](../../THIRD_PARTY_NOTICES.txt)

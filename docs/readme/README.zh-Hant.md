@@ -50,4 +50,6 @@
 
 下次啟動應用程式時會還原視窗的位置、大小和顯示狀態，包括登入 Windows 時自動啟動。
 
+Microsoft Store 版在執行期間因應用程式更新而關閉時，現在可以在更新完成後自動重新啟動。
+
 [隱私權政策（日文）](../privacy.md) · [MIT 授權條款](../../LICENSE) · [第三方聲明](../../THIRD_PARTY_NOTICES.txt)

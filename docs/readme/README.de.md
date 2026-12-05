@@ -50,4 +50,6 @@ Wähle im Kontextmenü **Einstellungen sichern**, um eine `.pgbackup`-Datei zu s
 
 Position, Größe und Anzeigezustand des Fensters werden beim nächsten Start wiederhergestellt, auch bei der Windows-Anmeldung.
 
+Die Microsoft Store-Version kann nach einer App-Aktualisierung automatisch neu starten, wenn sie dabei geschlossen wurde.
+
 [Datenschutzerklärung (Japanisch)](../privacy.md) · [MIT-Lizenz](../../LICENSE) · [Hinweise zu Drittanbietern](../../THIRD_PARTY_NOTICES.txt)

@@ -50,4 +50,6 @@ Faites un clic droit et choisissez **Sauvegarder les paramètres** pour enregist
 
 La position, la taille et l’état d’affichage de la fenêtre sont restaurés au prochain démarrage, y compris à la connexion à Windows.
 
+La version Microsoft Store peut désormais se relancer automatiquement après une mise à jour qui la ferme pendant son exécution.
+
 [Politique de confidentialité (japonais)](../privacy.md) · [Licence MIT](../../LICENSE) · [Mentions de tiers](../../THIRD_PARTY_NOTICES.txt)

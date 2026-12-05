@@ -50,4 +50,6 @@
 
 下次启动应用时会恢复窗口的位置、大小和显示状态，包括登录 Windows 时自动启动。
 
+Microsoft Store 版在运行期间因应用更新而关闭时，现在可以在更新完成后自动重新启动。
+
 [隐私政策（日文）](../privacy.md) · [MIT 许可证](../../LICENSE) · [第三方声明](../../THIRD_PARTY_NOTICES.txt)

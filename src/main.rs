@@ -8,6 +8,7 @@ mod metrics;
 mod packaged_startup;
 mod sensors;
 mod settings;
+mod store_restart;
 mod taskbar_graph;
 mod ui;
 mod updates;
