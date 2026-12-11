@@ -571,6 +571,30 @@ pub(super) unsafe fn run(hwnd: HWND, ptr: *mut App) {
                 .qa_errors
                 .push("system tray could not be disabled".into());
         }
+        let original_settings = (*ptr).settings.clone();
+        let mut offscreen = original_settings.clone();
+        offscreen.x = GetSystemMetrics(SM_XVIRTUALSCREEN) - 1600;
+        offscreen.y = 0;
+        offscreen.width = 600;
+        offscreen.height = 160;
+        offscreen.frameless = false;
+        offscreen.normal_width = 960;
+        offscreen.normal_height = 480;
+        offscreen.window_dpi = Some(384);
+        apply_backup(hwnd, ptr, offscreen);
+        let mut restored: RECT = zeroed();
+        GetWindowRect(hwnd, &mut restored);
+        if MonitorFromRect(&restored, MONITOR_DEFAULTTONULL).is_null() {
+            (*ptr)
+                .qa_errors
+                .push("restored window is off screen".into());
+        }
+        if ((*ptr).settings.normal_width, (*ptr).settings.normal_height) != (960, 480) {
+            (*ptr)
+                .qa_errors
+                .push("temporary restore size replaced normal window size".into());
+        }
+        apply_backup(hwnd, ptr, original_settings);
     }
     let report=format!("UI検証: {}\n96/120/144/192/288/384 DPI、280x60物理px、枠切替時のグラフ寸法と画面座標保持、表示状態の保持、5期間、2テーマ、温度・読み書きの履歴、GDI 30回描画\nGDI objects: {before} -> {after}\nUser objects (20 theme notifications): {user_before} -> {user_after}\n{}",if (*ptr).qa_errors.is_empty(){"成功"}else{"失敗"},(*ptr).qa_errors.join("\n"));
     if let Some(dir) = &(*ptr).qa_dir {

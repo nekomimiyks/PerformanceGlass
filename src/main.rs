@@ -52,14 +52,17 @@ fn main() {
         for n in 0..=43200 {
             let t = n as f32;
             let wave = |speed: f32| (t * speed).sin().abs();
+            let ethernet = wave(0.026);
+            let wifi = wave(0.013);
+            let traffic = [[2.8 * ethernet, 0.8 * ethernet], [0.9 * wifi, 0.4 * wifi]];
             h.push(history::Sample {
                 time: end - 43200. + n as f64,
                 values: [
                     12. + wave(0.033) * 18. + if n % 103 < 9 { 35. } else { 0. },
                     42. + wave(0.002) * 3.,
                     wave(0.067).powf(16.) * 38.,
-                    wave(0.026) * 3.6,
-                    wave(0.013) * 1.3,
+                    traffic[0][0] + traffic[0][1],
+                    traffic[1][0] + traffic[1][1],
                     8. + wave(0.018).powf(4.) * 45.,
                 ],
                 ghz: 3.82,
@@ -68,7 +71,7 @@ fn main() {
                 gpu_memory: 4.2,
                 disk_io: [25.8, 6.4],
                 temperatures: [62., 54.],
-                traffic: [[2.8, 0.8], [0.9, 0.4]],
+                traffic,
                 connected: [true, true],
             });
         }

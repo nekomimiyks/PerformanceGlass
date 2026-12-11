@@ -92,6 +92,14 @@ macro_rules! metric {
     };
 }
 
+fn network_rate(sample: &Sample, adapter: usize, direction: usize) -> f32 {
+    if sample.connected[adapter] {
+        sample.traffic[adapter][direction]
+    } else {
+        f32::NAN
+    }
+}
+
 pub const METRICS: [Metric; 17] = [
     metric!("cpu", "CPU", "使用率", 0, true, |s| s.values[0]),
     metric!("cpu_clock", "CPU", "速度", 0, false, |s| s.ghz),
@@ -121,14 +129,20 @@ pub const METRICS: [Metric; 17] = [
         false,
         |s| s.disk_io[1]
     ),
-    metric!("ethernet_rx", "Ethernet", "受信", 3, false, |s| s.traffic
-        [0][0]),
-    metric!("ethernet_tx", "Ethernet", "送信", 3, false, |s| s.traffic
-        [0][1]),
+    metric!("ethernet_rx", "Ethernet", "受信", 3, false, |s| {
+        network_rate(s, 0, 0)
+    }),
+    metric!("ethernet_tx", "Ethernet", "送信", 3, false, |s| {
+        network_rate(s, 0, 1)
+    }),
     metric!("ethernet", "Ethernet", "送受信合計", 3, false, |s| s
         .values[3]),
-    metric!("wifi_rx", "Wi-Fi", "受信", 4, false, |s| s.traffic[1][0]),
-    metric!("wifi_tx", "Wi-Fi", "送信", 4, false, |s| s.traffic[1][1]),
+    metric!("wifi_rx", "Wi-Fi", "受信", 4, false, |s| network_rate(
+        s, 1, 0
+    )),
+    metric!("wifi_tx", "Wi-Fi", "送信", 4, false, |s| network_rate(
+        s, 1, 1
+    )),
     metric!("wifi", "Wi-Fi", "送受信合計", 4, false, |s| s.values
         [4]),
     metric!("gpu", "GPU", "使用率", 5, true, |s| s.values[5]),
@@ -242,6 +256,36 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_graph_distinguishes_disconnect_from_idle() {
+        for (adapter, keys) in [["ethernet_rx", "ethernet_tx"], ["wifi_rx", "wifi_tx"]]
+            .iter()
+            .enumerate()
+        {
+            let mut history = History::new();
+            for (time, connected) in [(1., true), (2., false), (3., true)] {
+                let mut sample = Sample {
+                    time,
+                    connected: [true; 2],
+                    ..Sample::default()
+                };
+                sample.connected[adapter] = connected;
+                sample.traffic[adapter] = if connected { [0., 0.] } else { [2., 3.] };
+                history.push(sample);
+                for &key in keys {
+                    let metric = METRICS.iter().find(|m| m.key == key).unwrap();
+                    let frame = Frame::from_history(&history, *metric);
+                    assert_eq!(frame.is_some(), connected);
+                    if time == 3. {
+                        let Frame(rows) = frame.unwrap();
+                        assert_eq!(rows[POINTS - 2], u8::MAX);
+                        assert_ne!(rows[POINTS - 1], u8::MAX);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn percent_graph_uses_fixed_scale_and_leaves_gaps() {

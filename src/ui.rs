@@ -265,7 +265,7 @@ struct App {
     tray: NOTIFYICONDATAW,
     icon: HICON,
     graph_icon: HICON,
-    icon_frame: Option<(Frame, u32, u32)>,
+    icon_frame: Option<(Frame, u32, u32, usize, i18n::Language)>,
     cpu_reader: Option<cpu_sensor::Reader>,
     cpu_installer: Option<std::os::windows::io::OwnedHandle>,
     cpu_install_attempted: bool,
@@ -537,14 +537,21 @@ unsafe fn update_taskbar_icon(hwnd: HWND, ptr: *mut App) {
         let metric = METRICS[index];
         let colors = &(*ptr).palette;
         let history = (*ptr).data.lock().unwrap();
-        Frame::from_history(&history, metric)
-            .map(|frame| (frame, colors.bg, colors.lines[metric.color()]))
+        Frame::from_history(&history, metric).map(|frame| {
+            (
+                frame,
+                colors.bg,
+                colors.lines[metric.color()],
+                index,
+                i18n::language(),
+            )
+        })
     });
     if frame == (*ptr).icon_frame {
         return;
     }
     let graph = match frame {
-        Some((frame, bg, line)) => {
+        Some((frame, bg, line, ..)) => {
             let icon = frame.create_icon(bg, line);
             if icon.is_null() {
                 return;
@@ -800,31 +807,50 @@ unsafe fn apply_backup(hwnd: HWND, ptr: *mut App, restored: Settings) {
     }
     (*ptr).settings = restored;
     (*ptr).drag_start = None;
+    (*ptr).frame_plot = None;
+    // Synchronous WM_SIZE during the monitor change must not persist a temporary size.
+    let was_changing = (*ptr).frame_changing;
+    (*ptr).frame_changing = true;
     refresh_language(ptr);
     refresh_tray(hwnd, ptr);
     let style = crate::window_style::with_frame(GetWindowLongW(hwnd, GWL_STYLE) as u32, frameless);
     SetWindowLongPtrW(hwnd, GWL_STYLE, style as isize);
     let mut flags = SWP_NOACTIVATE | SWP_FRAMECHANGED;
+    let mut destination = null_mut();
     if x == i32::MIN || y == i32::MIN {
         flags |= SWP_NOMOVE;
     } else {
-        let point = POINT { x, y };
-        let monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
-        keep_window_reachable(monitor, &mut x, &mut y, (*ptr).px(width as f64));
-        // Let WM_DPICHANGED update the scale before sizing on the destination monitor.
+        let saved_scale = (*ptr)
+            .settings
+            .window_dpi
+            .map_or((*ptr).scale, |dpi| dpi as f64 / 96.);
+        let saved_width = (width as f64 * saved_scale).round() as i32;
+        let saved_height = (height as f64 * saved_scale).round() as i32;
+        let rect = RECT {
+            left: x,
+            top: y,
+            right: x.saturating_add(saved_width),
+            bottom: y.saturating_add(saved_height),
+        };
+        destination = MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST);
+        keep_window_reachable(destination, &mut x, &mut y, saved_width);
+        // Use the saved footprint to select the destination before WM_DPICHANGED.
         SetWindowPos(
             hwnd,
             null_mut(),
             x,
             y,
-            0,
-            0,
-            SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE,
+            saved_width,
+            saved_height,
+            SWP_NOZORDER | SWP_NOACTIVATE,
         );
     }
     let minimum = minimum_window_size((*ptr).scale, frameless);
     let width = (*ptr).px(width as f64).max(minimum.x);
     let height = (*ptr).px(height as f64).max(minimum.y);
+    if !destination.is_null() {
+        keep_window_reachable(destination, &mut x, &mut y, width);
+    }
     SetWindowPos(
         hwnd,
         if topmost {
@@ -838,6 +864,7 @@ unsafe fn apply_backup(hwnd: HWND, ptr: *mut App, restored: Settings) {
         height,
         flags,
     );
+    (*ptr).frame_changing = was_changing;
     (*ptr).update_position(hwnd);
     (*ptr).save_settings();
     update_taskbar_icon(hwnd, ptr);
@@ -1000,6 +1027,7 @@ unsafe fn command(hwnd: HWND, ptr: *mut App, id: usize) {
                 .and_then(|i| i18n::LANGUAGES.get(i))
                 .copied();
             refresh_language(ptr);
+            update_taskbar_icon(hwnd, ptr);
         }
         101..=105 => {
             (*ptr).settings.range = id - 101;
