@@ -6,6 +6,8 @@ A lightweight desktop performance monitor for Windows 10 and 11 (x64). One chart
 
 Choose a history range of 1 min, 10 min, 60 min, 6 h or 12 h. Read CPU speed, memory usage, disk reads and writes, network traffic, dedicated GPU memory and temperatures when available. The app follows Windows display scaling, theme and language. You can also select the interface language manually.
 
+Open About to rate the app in Microsoft Store, request a feature or report a bug on GitHub.
+
 ## Download
 
 Run the latest `PerformanceGlass-v*-Windows-x64-Setup.exe`. Choose **Yes** at the end to start the app, or **No** to finish without launching. Settings from the ZIP edition carry over for the same Windows user. The GitHub installer is unsigned.

@@ -11,6 +11,8 @@ Windows 10 / 11（x64）向けの軽量な常駐パフォーマンスモニタ�
 
 取得できない項目は非表示です。CPU温度は、起動済みのLibre Hardware MonitorやOpen Hardware Monitorが公開している値を、現在の権限で読める場合に自動表示します。GitHub版の「CPU温度の補助機能」は既定でオフです。この項目を手動で有効にしたときだけ、必要に応じて管理者権限や同梱のPawnIOインストーラーの起動を確認します。[PawnIO](https://pawnio.eu/)
 
+「アプリについて」から、Microsoft Storeでの評価と、GitHubでの機能リクエスト・不具合報告ができるようになりました。
+
 ## ダウンロード
 
 最新版の `PerformanceGlass-v*-Windows-x64-Setup.exe` を起動してインストールします。完了時に「はい」を選ぶと起動し、「いいえ」を選ぶと終了します。旧ZIP版の表示設定は同じWindowsユーザーで引き継がれます。GitHub版のインストーラーは未署名です。 [GitHub Releases](https://github.com/nekomimiyks/PerformanceGlass/releases/latest)

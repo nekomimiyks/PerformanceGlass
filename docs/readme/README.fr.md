@@ -6,6 +6,8 @@ Un outil léger de suivi des performances pour Windows 10 et 11 (x64). Un graphi
 
 Choisissez une période de 1, 10 ou 60 minutes, ou de 6 ou 12 heures. Consultez la fréquence du processeur, la mémoire utilisée, les lectures et écritures disque, le trafic réseau, la mémoire vidéo dédiée et les températures disponibles. L’application suit la mise à l’échelle, le thème et la langue de Windows. La langue se choisit aussi manuellement.
 
+Dans « À propos », vous pouvez évaluer l’application dans le Microsoft Store et proposer une fonctionnalité ou signaler un bug sur GitHub.
+
 ## Téléchargement
 
 Lancez le dernier fichier `PerformanceGlass-v*-Windows-x64-Setup.exe`. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter. Les réglages de la version ZIP sont conservés pour le même compte Windows. Le programme d’installation GitHub n’est pas signé.

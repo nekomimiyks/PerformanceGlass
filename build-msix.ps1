@@ -18,6 +18,31 @@ if (-not $makeAppx) {
     if ($sdk) { $makeAppx = Join-Path $sdk.FullName 'x64\makeappx.exe' }
 }
 if (-not $makeAppx) { throw 'Windows SDKのMakeAppx.exeが必要です。MAKEAPPXにも指定できます。' }
+$makePri = Join-Path (Split-Path -Parent (Get-Command $makeAppx -CommandType Application).Source) 'makepri.exe'
+if (-not (Test-Path -LiteralPath $makePri -PathType Leaf)) { throw 'MakeAppx.exeと同じ場所にWindows SDKのMakePri.exeが必要です。' }
+
+# Reuse the exact PNG frames embedded by build.rs. Windows needs separate
+# target-size candidates for both themes, even when the artwork is identical.
+function Write-TaskbarIcons([string]$Directory) {
+    $ico = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'assets\icon\performance-glass.ico'))
+    $sizes = @(16,20,24,30,32,36,40,48,60,64,72,80,96,128,256)
+    $count = [BitConverter]::ToUInt16($ico, 4)
+    for ($i = 0; $i -lt $count; $i++) {
+        $entry = 6 + 16 * $i
+        $size = if ($ico[$entry]) { [int]$ico[$entry] } else { 256 }
+        if ($size -notin $sizes) { continue }
+        $length = [BitConverter]::ToUInt32($ico, $entry + 8)
+        $offset = [BitConverter]::ToUInt32($ico, $entry + 12)
+        $png = [byte[]]::new($length)
+        [Array]::Copy($ico, [int]$offset, $png, 0, [int]$length)
+        if ([BitConverter]::ToString($png, 0, 8) -ne '89-50-4E-47-0D-0A-1A-0A') { throw "ICO frame is not PNG: $size" }
+        foreach ($suffix in '', '_altform-unplated', '_altform-lightunplated') {
+            [IO.File]::WriteAllBytes((Join-Path $Directory "Square44x44Logo.targetsize-$size$suffix.png"), $png)
+        }
+        $sizes = @($sizes | Where-Object { $_ -ne $size })
+    }
+    if ($sizes.Count) { throw "Missing ICO sizes: $sizes" }
+}
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $stage = Join-Path $OutputDirectory ('msix-stage-' + [Guid]::NewGuid().ToString('N'))
@@ -26,11 +51,20 @@ try {
     Copy-Item -LiteralPath $Executable -Destination (Join-Path $stage 'PerformanceGlass.exe')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE'),(Join-Path $PSScriptRoot 'THIRD_PARTY_NOTICES.txt') -Destination $stage
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'store\Assets') -Destination (Join-Path $stage 'Assets') -Recurse
+    # An unqualified file alone is not a scale-100 match when larger scales exist.
+    foreach ($logo in 'Square44x44Logo', 'Square150x150Logo', 'StoreLogo') {
+        Copy-Item -LiteralPath (Join-Path $stage "Assets\$logo.png") -Destination (Join-Path $stage "Assets\$logo.scale-100.png")
+    }
+    Write-TaskbarIcons (Join-Path $stage 'Assets')
     [xml]$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'store\AppxManifest.xml') -Raw -Encoding UTF8
     $manifest.Package.Identity.Name = $PackageName
     $manifest.Package.Identity.Publisher = $PackagePublisher
     $manifest.Package.Identity.Version = "$version.0"
     $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
+    & $makePri new /pr $stage /cf (Join-Path $PSScriptRoot 'store\priconfig.xml') /mn (Join-Path $stage 'AppxManifest.xml') /of (Join-Path $stage 'resources.pri')
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $stage 'resources.pri'))) {
+        throw 'アイコンのリソースインデックスを作成できませんでした。'
+    }
     $output = Join-Path $OutputDirectory "PerformanceGlass-$version-x64.msix"
     & $makeAppx pack /d $stage /p $output /o
     if ($LASTEXITCODE -ne 0) { throw 'MSIXパッケージの検証・作成に失敗しました。' }

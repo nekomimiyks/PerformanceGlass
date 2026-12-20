@@ -5,6 +5,10 @@ const NAME: i32 = 1001;
 const VERSION: i32 = 1002;
 const GITHUB: i32 = 1003;
 const STORE: i32 = 1004;
+const FEEDBACK: i32 = 1005;
+const RATE: i32 = 1006;
+const FEATURE: i32 = 1007;
+const BUG: i32 = 1008;
 
 const GITHUB_URL: &str = "https://github.com/nekomimiyks";
 const STORE_APP: &str = "ms-windows-store://publisher/?name=nekomimiyks";
@@ -70,6 +74,10 @@ unsafe extern "system" fn dialog_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM
         for (id, text) in [
             (NAME, "Performance Glass"),
             (VERSION, &version()),
+            (FEEDBACK, tr("フィードバック")),
+            (RATE, tr("アプリを評価する")),
+            (FEATURE, tr("機能をリクエストする")),
+            (BUG, tr("不具合を報告する")),
             (GITHUB, tr("GitHubの公開アプリ")),
             (STORE, tr("Microsoft Storeの公開アプリ")),
             (IDCANCEL, tr("閉じる")),
@@ -103,7 +111,7 @@ unsafe extern "system" fn dialog_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM
             draw_button(&*(l as *const DRAWITEMSTRUCT), colors);
             1
         }
-        WM_SETCURSOR if matches!(GetDlgCtrlID(w as HWND), GITHUB | STORE) => {
+        WM_SETCURSOR if matches!(GetDlgCtrlID(w as HWND), GITHUB | STORE | RATE | FEATURE | BUG) => {
             SetCursor(LoadCursorW(null_mut(), IDC_HAND));
             SetWindowLongPtrW(hwnd, DWLP_MSGRESULT as i32, 1);
             1
@@ -125,6 +133,10 @@ unsafe extern "system" fn dialog_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM
                     > 32
             };
             let opened = match (w & 0xffff) as i32 {
+                RATE => open("ms-windows-store://review/?ProductId=9PJ34ZZHSD01")
+                    || open("https://apps.microsoft.com/detail/9PJ34ZZHSD01"),
+                FEATURE => open("https://github.com/nekomimiyks/PerformanceGlass/issues/new?title=%5BFeature%5D%20"),
+                BUG => open("https://github.com/nekomimiyks/PerformanceGlass/issues/new?title=%5BBug%5D%20"),
                 GITHUB => open(GITHUB_URL),
                 STORE => open_store(open),
                 IDOK | IDCANCEL => {
@@ -171,13 +183,23 @@ unsafe fn draw_button(item: &DRAWITEMSTRUCT, colors: &Colors) {
     let mut text = vec![0; length as usize + 1];
     GetWindowTextW(item.hwndItem, text.as_mut_ptr(), length + 1);
     SetBkMode(item.hDC, TRANSPARENT as i32);
+    let id = item.CtlID as i32;
+    if matches!(id, RATE | FEATURE | BUG) {
+        let target = if id == RATE { "Microsoft Store ↗" } else { "GitHub ↗" };
+        SetTextColor(item.hDC, colors.muted);
+        DrawTextW(item.hDC, wide(target).as_ptr(), -1, &mut rect, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+    }
     SetTextColor(item.hDC, if close { colors.text } else { colors.link });
     DrawTextW(
         item.hDC,
         text.as_ptr(),
         length,
         &mut rect,
-        DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | if close { DT_CENTER } else { DT_LEFT },
+        DT_NOPREFIX | if matches!(id, GITHUB | STORE) {
+            DT_LEFT | DT_WORDBREAK
+        } else {
+            DT_VCENTER | DT_SINGLELINE | if close { DT_CENTER } else { DT_LEFT }
+        },
     );
     SelectObject(item.hDC, previous_font);
     if item.itemState & ODS_FOCUS != 0 && item.itemState & ODS_NOFOCUSRECT == 0 {

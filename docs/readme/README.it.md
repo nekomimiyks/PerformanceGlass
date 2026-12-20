@@ -6,6 +6,8 @@ Monitor delle prestazioni leggero per Windows 10 e 11 (x64). Un unico grafico mo
 
 Scegli un intervallo di 1, 10 o 60 minuti, oppure di 6 o 12 ore. Consulta frequenza della CPU, memoria usata, letture e scritture su disco, traffico di rete, memoria GPU dedicata e temperature disponibili. L’app segue scala, tema e lingua di Windows. La lingua si può anche scegliere manualmente.
 
+Da “Informazioni sull’app” puoi valutare l’app in Microsoft Store e richiedere funzionalità o segnalare bug su GitHub.
+
 ## Scarica
 
 Avvia l’ultima versione di `PerformanceGlass-v*-Windows-x64-Setup.exe`. Al termine, scegli **Sì** per avviare l’app o **No** per uscire. Con lo stesso account Windows, le impostazioni della versione ZIP vengono conservate. Il programma di installazione di GitHub non è firmato.
