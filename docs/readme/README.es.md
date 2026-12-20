@@ -6,6 +6,8 @@ Monitor de rendimiento ligero para Windows 10 y 11 (x64). Un gráfico reúne la 
 
 Elige un intervalo de 1, 10 o 60 minutos, o de 6 o 12 horas. Consulta la velocidad de la CPU, el uso de memoria, las lecturas y escrituras de disco, el tráfico de red, la memoria dedicada de la GPU y las temperaturas disponibles. La aplicación sigue la escala, el tema y el idioma de Windows. También permite elegir el idioma manualmente.
 
+En el menú contextual puedes mostrar el icono solo en la bandeja del sistema sin ocultar el gráfico. La opción se conserva al reiniciar.
+
 Desde «Acerca de la app» puedes calificar la aplicación en Microsoft Store y solicitar funciones o informar de errores en GitHub.
 
 ## Descarga

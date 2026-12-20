@@ -496,10 +496,49 @@ pub(super) unsafe fn run(hwnd: HWND, ptr: *mut App) {
             .push(format!("GDI objects leaked: {before} -> {after}"));
     }
     if (*ptr).demo {
-        if (*ptr).settings.tray_enabled || !(*ptr).tray.hWnd.is_null() {
+        if (*ptr).settings.use_tray() || !(*ptr).tray.hWnd.is_null() {
             (*ptr)
                 .qa_errors
                 .push("system tray should be off by default".into());
+        }
+        let mut before_rect: RECT = zeroed();
+        GetWindowRect(hwnd, &mut before_rect);
+        SendMessageW(hwnd, WM_COMMAND, TOGGLE_TRAY_ONLY, 0);
+        let mut rect: RECT = zeroed();
+        GetWindowRect(hwnd, &mut rect);
+        let owner = GetWindow(hwnd, GW_OWNER);
+        if owner.is_null()
+            || IsWindowVisible(owner) != 0
+            || IsWindowVisible(hwnd) == 0
+            || (*ptr).tray.hWnd != hwnd
+            || (rect.left, rect.top, rect.right, rect.bottom)
+                != (
+                    before_rect.left,
+                    before_rect.top,
+                    before_rect.right,
+                    before_rect.bottom,
+                )
+        {
+            (*ptr)
+                .qa_errors
+                .push("tray-only mode changed geometry or lost its icon".into());
+        }
+        SendMessageW(hwnd, WM_SYSCOMMAND, SC_MINIMIZE as usize, 0);
+        if IsWindowVisible(hwnd) != 0 {
+            (*ptr).qa_errors.push("tray-only minimize failed".into());
+        }
+        SendMessageW(hwnd, TRAY_MESSAGE, 1, WM_LBUTTONUP as isize);
+        if IsWindowVisible(hwnd) == 0 || GetWindow(hwnd, GW_OWNER) != owner {
+            (*ptr).qa_errors.push("tray-only restore failed".into());
+        }
+        SendMessageW(hwnd, WM_COMMAND, TOGGLE_TRAY_ONLY, 0);
+        if !GetWindow(hwnd, GW_OWNER).is_null()
+            || !(*ptr).tray.hWnd.is_null()
+            || IsWindowVisible(hwnd) == 0
+        {
+            (*ptr)
+                .qa_errors
+                .push("tray-only toggle did not restore taskbar".into());
         }
         SendMessageW(hwnd, WM_COMMAND, 310, 0);
         if !(*ptr).settings.tray_enabled || (*ptr).tray.hWnd != hwnd {
@@ -549,7 +588,13 @@ pub(super) unsafe fn run(hwnd: HWND, ptr: *mut App) {
         let standard = (*ptr).settings.clone();
         let mut graph = standard.clone();
         graph.taskbar_metric = Some(0);
+        graph.tray_only = true;
         apply_backup(hwnd, ptr, graph);
+        if GetWindow(hwnd, GW_OWNER).is_null() || IsWindowVisible(hwnd) != 0 {
+            (*ptr)
+                .qa_errors
+                .push("backup failed to restore hidden tray-only mode".into());
+        }
         if KillTimer(hwnd, 1) == 0 {
             (*ptr)
                 .qa_errors
@@ -557,6 +602,11 @@ pub(super) unsafe fn run(hwnd: HWND, ptr: *mut App) {
         }
         SetTimer(hwnd, 1, 1000, None);
         apply_backup(hwnd, ptr, standard);
+        if !GetWindow(hwnd, GW_OWNER).is_null() || (*ptr).tray.hWnd != hwnd {
+            (*ptr)
+                .qa_errors
+                .push("backup failed to restore regular tray mode".into());
+        }
         if KillTimer(hwnd, 1) != 0 {
             (*ptr)
                 .qa_errors

@@ -6,6 +6,8 @@ Un outil léger de suivi des performances pour Windows 10 et 11 (x64). Un graphi
 
 Choisissez une période de 1, 10 ou 60 minutes, ou de 6 ou 12 heures. Consultez la fréquence du processeur, la mémoire utilisée, les lectures et écritures disque, le trafic réseau, la mémoire vidéo dédiée et les températures disponibles. L’application suit la mise à l’échelle, le thème et la langue de Windows. La langue se choisit aussi manuellement.
 
+Le menu contextuel permet d’afficher l’icône uniquement dans la zone de notification sans masquer le graphique. Le réglage est conservé au redémarrage.
+
 Dans « À propos », vous pouvez évaluer l’application dans le Microsoft Store et proposer une fonctionnalité ou signaler un bug sur GitHub.
 
 ## Téléchargement

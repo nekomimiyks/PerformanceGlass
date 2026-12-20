@@ -6,6 +6,8 @@ Monitor delle prestazioni leggero per Windows 10 e 11 (x64). Un unico grafico mo
 
 Scegli un intervallo di 1, 10 o 60 minuti, oppure di 6 o 12 ore. Consulta frequenza della CPU, memoria usata, letture e scritture su disco, traffico di rete, memoria GPU dedicata e temperature disponibili. L’app segue scala, tema e lingua di Windows. La lingua si può anche scegliere manualmente.
 
+Dal menu contestuale puoi mostrare l’icona solo nell’area di notifica mantenendo visibile il grafico. L’impostazione resta attiva dopo il riavvio.
+
 Da “Informazioni sull’app” puoi valutare l’app in Microsoft Store e richiedere funzionalità o segnalare bug su GitHub.
 
 ## Scarica

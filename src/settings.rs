@@ -90,6 +90,7 @@ pub struct Settings {
     pub visible: [bool; 6],
     pub topmost: bool,
     pub tray_enabled: bool,
+    pub tray_only: bool,
     pub frameless: bool,
     pub width: i32,
     pub height: i32,
@@ -114,6 +115,7 @@ impl Default for Settings {
             visible: [true; 6],
             topmost: false,
             tray_enabled: false,
+            tray_only: false,
             frameless: false,
             width: 960,
             height: 480,
@@ -132,6 +134,10 @@ fn path() -> PathBuf {
         .join("settings.txt")
 }
 impl Settings {
+    pub fn use_tray(&self) -> bool {
+        self.tray_enabled || self.tray_only
+    }
+
     pub fn load() -> Self {
         Self::from_text(&fs::read_to_string(path()).unwrap_or_default())
     }
@@ -171,6 +177,7 @@ impl Settings {
                         }
                         "topmost" => s.topmost = value == "1",
                         "tray_enabled" => s.tray_enabled = value == "1",
+                        "tray_only" => s.tray_only = value == "1",
                         "frameless" => s.frameless = value == "1",
                         "width" => s.width = value.parse::<i32>().unwrap_or(960).clamp(1, 7680),
                         "height" => s.height = value.parse::<i32>().unwrap_or(480).clamp(12, 4320),
@@ -264,13 +271,18 @@ impl Settings {
             .iter()
             .map(|v| if *v { '1' } else { '0' })
             .collect();
-        format!(
+        let mut text = format!(
             "language={}\nrange={}\nvisible={}\ntopmost={}\nframeless={}\nwidth={}\nheight={}\nnormal_width={}\nnormal_height={}\nx={}\ny={}\nwindow_dpi={}\ntaskbar_metric={}\ntray_enabled={}\n",
             self.language.map(|v| v.tag()).unwrap_or("auto"), self.range, visible, self.topmost as u8, self.frameless as u8, self.width, self.height,self.normal_width,self.normal_height,self.x,self.y,
             self.window_dpi.unwrap_or(0),
             self.taskbar_metric.map_or("off", |index| crate::taskbar_graph::METRICS[index].key),
             self.tray_enabled as u8
-        )
+        );
+        // Keep the original canonical v1 backup text when the option is off.
+        if self.tray_only {
+            text.push_str("tray_only=1\n");
+        }
+        text
     }
 }
 pub fn startup_enabled() -> bool {
@@ -418,6 +430,31 @@ mod tests {
         let backup = format!("{BACKUP_HEADER}\n{}", enabled.preferences_text());
         assert!(!legacy.parse_backup(&backup).unwrap().cpu_helper_enabled);
     }
+    #[test]
+    fn tray_only_preserves_the_previous_tray_preference_and_legacy_backups() {
+        for tray_enabled in [false, true] {
+            let mut settings = Settings {
+                tray_enabled,
+                ..Settings::default()
+            };
+            let legacy = format!("{BACKUP_HEADER}\n{}", settings.preferences_text());
+            assert!(!legacy.contains("tray_only"));
+            settings.tray_only = true;
+            let backup = format!("{BACKUP_HEADER}\n{}", settings.preferences_text());
+            for mut loaded in [
+                Settings::from_text(&settings.to_text()),
+                Settings::default().parse_backup(&backup).unwrap(),
+            ] {
+                assert!(loaded.tray_only && loaded.use_tray());
+                loaded.tray_only = false;
+                assert_eq!(loaded.use_tray(), tray_enabled);
+            }
+            let restored = settings.parse_backup(&legacy).unwrap();
+            assert!(!restored.tray_only);
+            assert_eq!(restored.use_tray(), tray_enabled);
+        }
+    }
+
     #[test]
     fn taskbar_choice_position_and_sensor_permission_survive_restart() {
         use crate::cpu_sensor::Permission;

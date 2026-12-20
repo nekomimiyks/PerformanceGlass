@@ -57,6 +57,7 @@ const TOGGLE_UPDATE_CHECK: usize = 314;
 const APPLY_UPDATE: usize = 315;
 const TOGGLE_CPU_HELPER: usize = 316;
 const ABOUT_APP: usize = 317;
+const TOGGLE_TRAY_ONLY: usize = 318;
 const UPDATE_CHECK_TIMER: usize = 4;
 /// Minimum drawable area is physical 280x60 even at high DPI.
 unsafe fn minimum_window_size(scale: f64, frameless: bool) -> POINT {
@@ -263,6 +264,7 @@ struct App {
     plot: RECT,
     hover: Option<i32>,
     tray: NOTIFYICONDATAW,
+    tray_owner: HWND,
     icon: HICON,
     graph_icon: HICON,
     icon_frame: Option<(Frame, u32, u32, usize, i18n::Language)>,
@@ -318,7 +320,7 @@ impl App {
         if visible {
             self.update_position(hwnd);
         }
-        self.settings.window_state = if !visible && self.settings.tray_enabled {
+        self.settings.window_state = if !visible && self.settings.use_tray() {
             WindowState::Tray
         } else if IsIconic(hwnd) != 0 {
             WindowState::Minimized
@@ -373,9 +375,12 @@ impl App {
         InvalidateRect(hwnd, null(), 0);
         self.theme_updating = false;
     }
-    unsafe fn tray_add(&mut self, hwnd: HWND) -> bool {
-        if !self.settings.tray_enabled {
+    unsafe fn ensure_tray(&mut self, hwnd: HWND) -> bool {
+        if !self.settings.use_tray() {
             return false;
+        }
+        if !self.tray.hWnd.is_null() && Shell_NotifyIconW(NIM_MODIFY, &self.tray) != 0 {
+            return true;
         }
         self.tray.cbSize = size_of::<NOTIFYICONDATAW>() as u32;
         self.tray.hWnd = hwnd;
@@ -389,7 +394,11 @@ impl App {
         };
         let tip = wide(&format!("Performance Glass — {}", tr("クリックして表示")));
         self.tray.szTip[..tip.len()].copy_from_slice(&tip);
-        Shell_NotifyIconW(NIM_ADD, &self.tray) != 0
+        if Shell_NotifyIconW(NIM_ADD, &self.tray) == 0 {
+            self.tray = zeroed();
+            return false;
+        }
+        true
     }
 
     unsafe fn text(&self, dc: HDC, text: &str, rect: RECT, font: HFONT, color: u32, flags: u32) {
@@ -493,12 +502,13 @@ unsafe fn hide(hwnd: HWND, ptr: *mut App) {
     (*ptr).hover = None;
     (*ptr).tooltip.hide();
     // Never leave an unreachable hidden process when the notification area rejects an icon.
-    if (*ptr).settings.tray_enabled
-        && (Shell_NotifyIconW(NIM_MODIFY, &(*ptr).tray) != 0 || (*ptr).tray_add(hwnd))
-    {
+    if (*ptr).ensure_tray(hwnd) {
         ShowWindow(hwnd, SW_HIDE);
-    } else if IsIconic(hwnd) == 0 {
-        ShowWindow(hwnd, SW_MINIMIZE);
+    } else {
+        set_taskbar_hidden(hwnd, ptr, false);
+        if IsIconic(hwnd) == 0 {
+            ShowWindow(hwnd, SW_MINIMIZE);
+        }
     }
     sync_graph_timer(hwnd, ptr);
 }
@@ -563,7 +573,7 @@ unsafe fn update_taskbar_icon(hwnd: HWND, ptr: *mut App) {
     let old = std::mem::replace(&mut (*ptr).graph_icon, graph);
     (*ptr).icon_frame = frame;
     let icon = if graph.is_null() { (*ptr).icon } else { graph };
-    if (*ptr).settings.tray_enabled {
+    if !(*ptr).tray.hWnd.is_null() {
         (*ptr).tray.hIcon = icon;
         let mut update = (*ptr).tray;
         update.uFlags = NIF_ICON;
@@ -576,6 +586,9 @@ unsafe fn update_taskbar_icon(hwnd: HWND, ptr: *mut App) {
 }
 
 unsafe fn update_taskbar_button(hwnd: HWND, ptr: *mut App) {
+    if !GetWindow(hwnd, GW_OWNER).is_null() {
+        return;
+    }
     if let Some(taskbar) = (*ptr).taskbar.as_ref() {
         taskbar.set_graph(
             windows::Win32::Foundation::HWND(hwnd),
@@ -735,18 +748,55 @@ unsafe fn refresh_language(ptr: *mut App) {
     }
 }
 
-unsafe fn refresh_tray(hwnd: HWND, ptr: *mut App) {
-    if (*ptr).settings.tray_enabled {
-        if (*ptr).tray.hWnd.is_null() {
-            (*ptr).tray_add(hwnd);
-        }
-    } else if !(*ptr).tray.hWnd.is_null() {
+// A hidden owner suppresses the taskbar button without changing the title bar,
+// resize borders or client geometry. Change ownership while the window is hidden.
+unsafe fn set_taskbar_hidden(hwnd: HWND, ptr: *mut App, hidden: bool) {
+    if hidden && (*ptr).tray_owner.is_null() {
+        (*ptr).tray_owner = CreateWindowExW(
+            WS_EX_TOOLWINDOW,
+            wide("STATIC").as_ptr(),
+            null(),
+            WS_POPUP,
+            0,
+            0,
+            0,
+            0,
+            null_mut(),
+            null_mut(),
+            GetModuleHandleW(null()),
+            null(),
+        );
+    }
+    let owner = if hidden {
+        (*ptr).tray_owner
+    } else {
+        null_mut()
+    };
+    if GetWindow(hwnd, GW_OWNER) == owner {
+        return;
+    }
+    let visible = IsWindowVisible(hwnd) != 0;
+    let active = GetForegroundWindow() == hwnd;
+    if visible {
+        ShowWindow(hwnd, SW_HIDE);
+    }
+    SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, owner as isize);
+    if visible {
+        ShowWindow(hwnd, if active { SW_SHOW } else { SW_SHOWNA });
+    }
+}
+
+unsafe fn refresh_tray(hwnd: HWND, ptr: *mut App) -> bool {
+    let available = (*ptr).ensure_tray(hwnd);
+    set_taskbar_hidden(hwnd, ptr, available && (*ptr).settings.tray_only);
+    if !(*ptr).settings.use_tray() && !(*ptr).tray.hWnd.is_null() {
         if IsWindowVisible(hwnd) == 0 {
             show(hwnd, ptr);
         }
         Shell_NotifyIconW(NIM_DELETE, &(*ptr).tray);
         (*ptr).tray = zeroed();
     }
+    available
 }
 
 unsafe fn backup_dialog(hwnd: HWND, export: bool) -> Result<Option<PathBuf>, u32> {
@@ -1097,7 +1147,12 @@ unsafe fn command(hwnd: HWND, ptr: *mut App, id: usize) {
         }
         309 => (*ptr).settings.cpu_permission = Permission::Ask,
         310 => {
-            (*ptr).settings.tray_enabled = !(*ptr).settings.tray_enabled;
+            (*ptr).settings.tray_enabled = !(*ptr).settings.use_tray();
+            (*ptr).settings.tray_only = false;
+            refresh_tray(hwnd, ptr);
+        }
+        TOGGLE_TRAY_ONLY => {
+            (*ptr).settings.tray_only = !(*ptr).settings.tray_only;
             refresh_tray(hwnd, ptr);
         }
         EXPORT_BACKUP | RESTORE_BACKUP => {
@@ -1244,8 +1299,13 @@ unsafe fn menu(hwnd: HWND, ptr: *mut App) {
         tr("Windowsログオン時に起動"),
         startup_enabled,
     );
-    add(310, tr("タスクトレイに常駐"), (*ptr).settings.tray_enabled);
-    if (*ptr).settings.tray_enabled {
+    add(310, tr("タスクトレイに常駐"), (*ptr).settings.use_tray());
+    add(
+        TOGGLE_TRAY_ONLY,
+        tr("タスクバーに表示せずトレイのみに表示"),
+        (*ptr).settings.tray_only,
+    );
+    if (*ptr).settings.use_tray() {
         add(302, tr("トレイに格納"), false);
     }
     if (*ptr).persist {
@@ -1413,7 +1473,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
         return DefWindowProcW(hwnd, msg, w, l);
     }
     if msg == (*ptr).taskbar_created {
-        if (*ptr).settings.tray_enabled && !(*ptr).tray_add(hwnd) && IsWindowVisible(hwnd) == 0 {
+        if (*ptr).settings.use_tray() && !refresh_tray(hwnd, ptr) && IsWindowVisible(hwnd) == 0 {
             ShowWindow(hwnd, SW_SHOWMINNOACTIVE);
         }
         return 0;
@@ -1685,7 +1745,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             command(
                 hwnd,
                 ptr,
-                if (*ptr).settings.tray_enabled {
+                if (*ptr).settings.use_tray() {
                     302
                 } else {
                     EXIT_APP
@@ -1693,7 +1753,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             );
             0
         }
-        WM_SYSCOMMAND if (w & 0xfff0) as u32 == SC_MINIMIZE && (*ptr).settings.tray_enabled => {
+        WM_SYSCOMMAND if (w & 0xfff0) as u32 == SC_MINIMIZE && (*ptr).settings.use_tray() => {
             hide(hwnd, ptr);
             0
         }
@@ -1782,7 +1842,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             }
             0
         }
-        TRAY_MESSAGE if (*ptr).settings.tray_enabled => {
+        TRAY_MESSAGE if (*ptr).settings.use_tray() => {
             match l as u32 {
                 WM_LBUTTONUP | WM_LBUTTONDBLCLK => {
                     if IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 {
@@ -1797,7 +1857,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             0
         }
         WM_DESTROY => {
-            if (*ptr).settings.tray_enabled {
+            if !(*ptr).tray.hWnd.is_null() {
                 Shell_NotifyIconW(NIM_DELETE, &(*ptr).tray);
             }
             KillTimer(hwnd, 1);
@@ -1982,6 +2042,7 @@ pub fn run(
             plot: zeroed(),
             hover: None,
             tray: zeroed(),
+            tray_owner: null_mut(),
             icon,
             graph_icon: null_mut(),
             icon_frame: None,
@@ -2097,7 +2158,7 @@ pub fn run(
         }
         app.tooltip.create(hwnd);
         app.theme(hwnd);
-        let tray_ok = app.tray_add(hwnd);
+        let tray_ok = refresh_tray(hwnd, &mut *app);
         if app.settings.topmost {
             SetWindowPos(
                 hwnd,
@@ -2110,7 +2171,8 @@ pub fn run(
             );
         }
         let state = app.settings.window_state;
-        if state != WindowState::Tray || !tray_ok {
+        let tray_minimized = state == WindowState::Minimized && app.settings.tray_only;
+        if !tray_ok || (state != WindowState::Tray && !tray_minimized) {
             let command = match state {
                 WindowState::Minimized => SW_SHOWMINNOACTIVE,
                 WindowState::Maximized => SW_SHOWMAXIMIZED,
@@ -2145,6 +2207,9 @@ pub fn run(
             DispatchMessageW(&msg);
         }
         CloseHandle(mutex);
+        if !app.tray_owner.is_null() {
+            DestroyWindow(app.tray_owner);
+        }
         if !app.graph_icon.is_null() {
             DestroyIcon(app.graph_icon);
         }

@@ -6,6 +6,8 @@ Pemantau kinerja desktop ringan untuk Windows 10 dan 11 (x64). Satu grafik menam
 
 Pilih riwayat 1, 10, atau 60 menit, atau 6 atau 12 jam. Lihat kecepatan CPU, penggunaan memori, baca dan tulis disk, lalu lintas jaringan, memori GPU khusus, dan suhu yang tersedia. Aplikasi mengikuti skala, tema, dan bahasa Windows. Bahasa antarmuka juga dapat dipilih secara manual.
 
+Gunakan menu klik kanan untuk menampilkan ikon hanya di baki sistem tanpa menyembunyikan grafik. Pengaturan tetap tersimpan setelah aplikasi dimulai ulang.
+
 Buka Tentang untuk memberi nilai di Microsoft Store, mengusulkan fitur, atau melaporkan bug di GitHub.
 
 ## Unduh

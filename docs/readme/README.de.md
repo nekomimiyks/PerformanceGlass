@@ -6,6 +6,8 @@ Ein schlanker Leistungsmonitor für Windows 10 und 11 (x64). Ein gemeinsames Dia
 
 Wähle 1, 10 oder 60 Minuten, 6 oder 12 Stunden. Angezeigt werden CPU-Takt, Speicherbelegung, Lese- und Schreibzugriffe, Netzwerkverkehr, dedizierter GPU-Speicher und verfügbare Temperaturen. Skalierung, Design und Sprache folgen Windows. Die Sprache lässt sich auch manuell wählen.
 
+Über das Kontextmenü können Sie das Symbol nur im Infobereich anzeigen. Das Diagramm bleibt sichtbar und die Einstellung bleibt nach einem Neustart erhalten.
+
 Unter „Über die App“ können Sie die App im Microsoft Store bewerten und auf GitHub Funktionen vorschlagen oder Fehler melden.
 
 ## Download
