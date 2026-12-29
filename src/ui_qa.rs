@@ -3,6 +3,23 @@
 use super::*;
 
 #[test]
+fn fresh_launch_shows_graph_and_store_restart_resumes_previous_state() {
+    for previous in [
+        WindowState::Normal,
+        WindowState::Tray,
+        WindowState::Minimized,
+        WindowState::Maximized,
+    ] {
+        let mut args = vec!["PerformanceGlass.exe".to_owned()];
+        assert_eq!(startup_window_state(&args, previous), WindowState::Normal);
+        args.push("--tray".into());
+        assert_eq!(startup_window_state(&args, previous), WindowState::Normal);
+        args[1] = store_restart::ARGUMENT.into();
+        assert_eq!(startup_window_state(&args, previous), previous);
+    }
+}
+
+#[test]
 fn manual_launch_reaches_window_created_after_request() {
     use std::sync::mpsc::{channel, RecvTimeoutError};
 

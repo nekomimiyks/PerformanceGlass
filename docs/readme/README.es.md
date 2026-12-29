@@ -1,4 +1,4 @@
-# Performance Glass
+# Performance Glass – Monitor de rendimiento del PC
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **Español** · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md)
 
@@ -10,13 +10,15 @@ En el menú contextual puedes mostrar el icono solo en la bandeja del sistema si
 
 Desde «Acerca de la app» puedes calificar la aplicación en Microsoft Store y solicitar funciones o informar de errores en GitHub.
 
+0.1.28 — El nombre de la aplicación incluye su función en tu idioma. La versión de GitHub solo crea un acceso directo en el escritorio en la primera instalación.
+
 ## Descarga
 
 Ejecuta el archivo más reciente `PerformanceGlass-v*-Windows-x64-Setup.exe`. Al finalizar, elige **Sí** para iniciar la aplicación o **No** para cerrar. Se conservan los ajustes de la versión ZIP si usas la misma cuenta de Windows. El instalador de GitHub no está firmado.
 
 [GitHub Releases](https://github.com/nekomimiyks/PerformanceGlass/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9PJ34ZZHSD01)
 
-El instalador crea un acceso directo en el escritorio. En la versión de GitHub, puedes activar la búsqueda automática de actualizaciones desde el menú contextual. Está desactivada de forma predeterminada. Selecciona **Actualizar** para descargar, verificar y ejecutar el instalador.
+La versión de GitHub solo crea un acceso directo en el escritorio en la primera instalación. En la versión de GitHub, puedes activar la búsqueda automática de actualizaciones desde el menú contextual. Está desactivada de forma predeterminada. Selecciona **Actualizar** para descargar, verificar y ejecutar el instalador.
 
 La temperatura de la CPU se muestra si la aplicación puede leer un proveedor WMI local compatible en ejecución con sus permisos actuales. El asistente de temperatura de la edición de GitHub está desactivado de forma predeterminada. La aplicación solo ofrece instalar PawnIO o solicitar permisos de administrador al activarlo manualmente.
 
@@ -52,7 +54,7 @@ Haz clic derecho y selecciona **Hacer copia de seguridad de la configuración** 
 
 «Acerca de esta aplicación» en el menú contextual muestra la versión en ejecución y enlaces a las aplicaciones del editor en GitHub y Microsoft Store.
 
-La posición, el tamaño y el estado de la ventana se restauran al volver a iniciar la aplicación, incluido el inicio de sesión en Windows.
+Al abrir la aplicación, incluso al iniciar sesión en Windows, el gráfico se muestra en la posición y con el tamaño guardados.
 
 La versión de Microsoft Store puede volver a iniciarse automáticamente si se cierra durante una actualización.
 

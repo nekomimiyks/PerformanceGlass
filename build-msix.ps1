@@ -61,6 +61,17 @@ try {
     $manifest.Package.Identity.Publisher = $PackagePublisher
     $manifest.Package.Identity.Version = "$version.0"
     $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /define:STORE_BUILD,SHORTCUT_HELPER /codepage:65001 "/out:$stage\StoreShortcut.exe" "$PSScriptRoot\store\StoreShortcut.cs"
+    if ($LASTEXITCODE) { throw 'StoreShortcut compilation failed' }
+    # Skip legacy installs even when they never wrote settings.
+    [DateTime]::UtcNow.Ticks | Set-Content -Encoding ASCII -LiteralPath (Join-Path $stage 'shortcut-build.txt')
+    # The same names are used for Partner Center reservations and Windows shell entries.
+    foreach ($row in Import-Csv -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'store\titles.csv')) {
+        $folder = New-Item -ItemType Directory -Force -Path (Join-Path $stage ("Strings\" + $row.Language))
+        $title = [Security.SecurityElement]::Escape($row.Title)
+        '<root><data name="AppTitle" xml:space="preserve"><value>' + $title + '</value></data></root>' |
+            Set-Content -Encoding UTF8 -LiteralPath (Join-Path $folder.FullName 'Resources.resw')
+    }
     & $makePri new /pr $stage /cf (Join-Path $PSScriptRoot 'store\priconfig.xml') /mn (Join-Path $stage 'AppxManifest.xml') /of (Join-Path $stage 'resources.pri')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $stage 'resources.pri'))) {
         throw 'アイコンのリソースインデックスを作成できませんでした。'

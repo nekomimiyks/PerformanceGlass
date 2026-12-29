@@ -128,7 +128,7 @@ impl Default for Settings {
         }
     }
 }
-fn path() -> PathBuf {
+pub(crate) fn path() -> PathBuf {
     PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
         .join("PerformanceGlass")
         .join("settings.txt")

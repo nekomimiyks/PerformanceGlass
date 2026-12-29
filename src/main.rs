@@ -119,7 +119,7 @@ fn main() {
             windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW(
                 std::ptr::null_mut(),
                 ui::wide(&error).as_ptr(),
-                ui::wide("Performance Glass").as_ptr(),
+                ui::wide(i18n::tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
                 windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONERROR,
             );
         }

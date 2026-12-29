@@ -72,7 +72,7 @@ unsafe extern "system" fn dialog_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, l);
         SetWindowTextW(hwnd, wide(tr("アプリについて")).as_ptr());
         for (id, text) in [
-            (NAME, "Performance Glass"),
+            (NAME, tr("Performance Glass – PCパフォーマンスモニター")),
             (VERSION, &version()),
             (FEEDBACK, tr("フィードバック")),
             (RATE, tr("アプリを評価する")),

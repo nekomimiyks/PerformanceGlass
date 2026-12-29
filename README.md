@@ -1,4 +1,4 @@
-# Performance Glass
+# Performance Glass – PCパフォーマンスモニター
 
 **日本語** · [English](docs/readme/README.en.md) · [简体中文](docs/readme/README.zh-Hans.md) · [繁體中文](docs/readme/README.zh-Hant.md) · [한국어](docs/readme/README.ko.md) · [Deutsch](docs/readme/README.de.md) · [Français](docs/readme/README.fr.md) · [Español](docs/readme/README.es.md) · [Português](docs/readme/README.pt.md) · [Italiano](docs/readme/README.it.md) · [Русский](docs/readme/README.ru.md) · [Bahasa Indonesia](docs/readme/README.id.md)
 
@@ -15,13 +15,15 @@ Windows 10 / 11（x64）向けの軽量な常駐パフォーマンスモニタ�
 
 「アプリについて」から、Microsoft Storeでの評価と、GitHubでの機能リクエスト・不具合報告ができるようになりました。
 
+0.1.28 — アプリ名に各言語の機能説明を追加しました。GitHub版は初回インストール時にデスクトップショートカットを作成します。更新時には削除したショートカットを復元しません。
+
 ## ダウンロード
 
 最新版の `PerformanceGlass-v*-Windows-x64-Setup.exe` を起動してインストールします。完了時に「はい」を選ぶと起動し、「いいえ」を選ぶと終了します。旧ZIP版の表示設定は同じWindowsユーザーで引き継がれます。GitHub版のインストーラーは未署名です。 [GitHub Releases](https://github.com/nekomimiyks/PerformanceGlass/releases/latest)
 
 インストーラーで同じ場所に更新すると、起動中のアプリは設定を保存して自動終了します。通知領域に格納中も同様です。
 
-インストールするとデスクトップにもショートカットが作成されます。GitHub版の右クリックメニューで「アップデートを自動確認」を有効にすると、起動時と起動中は24時間ごとに最新版を確認します。既定はオフです。新版の通知で「更新」を選ぶと、公式インストーラーを取得・検証して起動します。後から更新する場合は、右クリックメニューの「利用可能なアップデート」を選びます。
+GitHub版は初回インストール時だけデスクトップにショートカットを作成します。GitHub版の右クリックメニューで「アップデートを自動確認」を有効にすると、起動時と起動中は24時間ごとに最新版を確認します。既定はオフです。新版の通知で「更新」を選ぶと、公式インストーラーを取得・検証して起動します。後から更新する場合は、右クリックメニューの「利用可能なアップデート」を選びます。
 
 Microsoft Storeからも入手できます。[Microsoft Store版](https://apps.microsoft.com/detail/9PJ34ZZHSD01)
 
@@ -53,7 +55,7 @@ Microsoft Storeからも入手できます。[Microsoft Store版](https://apps.m
 
 Microsoft Store版は、実行中にアプリの更新で閉じられた場合、更新後にWindowsから再起動できるようになりました。
 
-終了時のウィンドウの位置、サイズ、表示状態を、次回起動時やWindowsへのログオン時に復元します。
+Windowsへのログオン時や手動起動時は、前回最小化していた場合やトレイに格納していた場合も、保存した位置とサイズでグラフを表示します。Store更新直後の自動再起動では、更新前の表示状態も復元します。
 
 右クリックメニューの「アプリについて」で、起動中のバージョンとGitHub・Microsoft Storeの公開アプリへのリンクを確認できます。
 
@@ -67,7 +69,7 @@ Microsoft Store版は、実行中にアプリの更新で閉じられた場合�
 | 右クリック → タスクバーのグラフ | ミニグラフに表示する値を選択。既定はCPU使用率 |
 | 右クリック → タスクトレイに常駐 | 有効にすると、×や最小化で通知領域に格納。既定はオフ |
 
-常駐をオフにすると、×で終了し、最小化ではタスクバーに残ります。常駐中は通知領域のアイコンにもミニグラフを表示します。終了時のウィンドウ位置と表示設定は次回起動時に復元します。履歴はメモリに最大約12時間分を保持し、終了すると消えます。
+常駐をオフにすると、×で終了し、最小化ではタスクバーに残ります。常駐中は通知領域のアイコンにもミニグラフを表示します。履歴はメモリに最大約12時間分を保持し、終了すると消えます。
 
 ## ソースからビルドする場合
 

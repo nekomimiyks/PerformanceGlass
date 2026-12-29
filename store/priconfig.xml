@@ -7,5 +7,6 @@
       <qualifier name="Scale" value="100"/>
     </default>
     <indexer-config type="folder" foldernameAsQualifier="true" filenameAsQualifier="true" qualifierDelimiter="."/>
+    <indexer-config type="resw" convertDotsToSlashes="true" initialPath=""/>
   </index>
 </resources>

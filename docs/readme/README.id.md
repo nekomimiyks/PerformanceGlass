@@ -1,4 +1,4 @@
-# Performance Glass
+# Performance Glass – Pemantau Kinerja PC
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md) · **Bahasa Indonesia**
 
@@ -10,13 +10,15 @@ Gunakan menu klik kanan untuk menampilkan ikon hanya di baki sistem tanpa menyem
 
 Buka Tentang untuk memberi nilai di Microsoft Store, mengusulkan fitur, atau melaporkan bug di GitHub.
 
+0.1.28 — Nama aplikasi menjelaskan fungsinya dalam bahasa Anda. Versi GitHub hanya membuat pintasan desktop saat pertama kali diinstal.
+
 ## Unduh
 
 Jalankan `PerformanceGlass-v*-Windows-x64-Setup.exe` versi terbaru. Setelah penginstalan, pilih **Ya** untuk menjalankan aplikasi atau **Tidak** untuk keluar. Pengaturan versi ZIP tetap tersedia untuk akun Windows yang sama. Penginstal GitHub tidak bertanda tangan digital.
 
 [GitHub Releases](https://github.com/nekomimiyks/PerformanceGlass/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9PJ34ZZHSD01)
 
-Penginstal membuat pintasan desktop. Di edisi GitHub, pemeriksaan pembaruan otomatis dapat diaktifkan dari menu klik kanan dan nonaktif secara bawaan. Pilih **Perbarui** untuk mengunduh, memverifikasi, dan menjalankan penginstal.
+Versi GitHub hanya membuat pintasan desktop saat pertama kali diinstal. Di edisi GitHub, pemeriksaan pembaruan otomatis dapat diaktifkan dari menu klik kanan dan nonaktif secara bawaan. Pilih **Perbarui** untuk mengunduh, memverifikasi, dan menjalankan penginstal.
 
 Suhu CPU ditampilkan jika aplikasi dapat membaca penyedia WMI lokal kompatibel yang sedang berjalan dengan izin saat ini. Asisten suhu CPU di edisi GitHub nonaktif secara bawaan. Aplikasi hanya menawarkan pemasangan PawnIO atau meminta akses administrator saat asisten diaktifkan secara manual.
 
@@ -52,7 +54,7 @@ Klik kanan dan pilih **Cadangkan pengaturan** untuk menyimpan berkas `.pgbackup`
 
 Pilih “Tentang aplikasi ini” dari menu klik kanan untuk melihat versi yang sedang berjalan dan tautan ke aplikasi penerbit di GitHub dan Microsoft Store.
 
-Posisi, ukuran, dan status tampilan jendela dipulihkan saat aplikasi dijalankan kembali, termasuk saat masuk ke Windows.
+Saat aplikasi dimulai, termasuk ketika masuk ke Windows, grafik ditampilkan pada posisi dan ukuran yang tersimpan.
 
 Edisi Microsoft Store dapat dimulai ulang secara otomatis setelah pembaruan yang menutup aplikasi saat sedang berjalan.
 

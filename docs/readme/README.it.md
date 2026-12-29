@@ -1,4 +1,4 @@
-# Performance Glass
+# Performance Glass – Monitor prestazioni PC
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · **Italiano** · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md)
 
@@ -10,13 +10,15 @@ Dal menu contestuale puoi mostrare l’icona solo nell’area di notifica manten
 
 Da “Informazioni sull’app” puoi valutare l’app in Microsoft Store e richiedere funzionalità o segnalare bug su GitHub.
 
+0.1.28 — Il nome dell’app indica la funzione nella tua lingua. La versione GitHub crea un collegamento sul desktop solo alla prima installazione.
+
 ## Scarica
 
 Avvia l’ultima versione di `PerformanceGlass-v*-Windows-x64-Setup.exe`. Al termine, scegli **Sì** per avviare l’app o **No** per uscire. Con lo stesso account Windows, le impostazioni della versione ZIP vengono conservate. Il programma di installazione di GitHub non è firmato.
 
 [GitHub Releases](https://github.com/nekomimiyks/PerformanceGlass/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9PJ34ZZHSD01)
 
-Il programma di installazione crea un collegamento sul desktop. Nella versione GitHub puoi attivare il controllo automatico degli aggiornamenti dal menu contestuale. Per impostazione predefinita è disattivato. Scegli **Aggiorna** per scaricare, verificare e avviare il programma di installazione.
+La versione GitHub crea un collegamento sul desktop solo alla prima installazione. Nella versione GitHub puoi attivare il controllo automatico degli aggiornamenti dal menu contestuale. Per impostazione predefinita è disattivato. Scegli **Aggiorna** per scaricare, verificare e avviare il programma di installazione.
 
 La temperatura della CPU appare quando le autorizzazioni correnti consentono di leggere un provider WMI locale compatibile in esecuzione. L’assistente della temperatura nella versione GitHub è disattivato per impostazione predefinita. L’app propone di installare PawnIO o di richiedere diritti di amministratore solo dopo l’attivazione manuale.
 
@@ -52,7 +54,7 @@ Fai clic con il tasto destro e scegli **Salva backup delle impostazioni** per sa
 
 «Informazioni sull’app» nel menu contestuale mostra la versione in uso e i collegamenti alle app dell’editore su GitHub e Microsoft Store.
 
-La posizione, le dimensioni e lo stato della finestra vengono ripristinati al prossimo avvio, anche all’accesso a Windows.
+All’avvio dell’app, anche quando si accede a Windows, il grafico viene visualizzato nella posizione e con le dimensioni salvate.
 
 La versione di Microsoft Store può riavviarsi automaticamente dopo un aggiornamento che la chiude mentre è in esecuzione.
 

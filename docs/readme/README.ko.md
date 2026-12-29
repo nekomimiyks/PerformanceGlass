@@ -1,4 +1,4 @@
-# Performance Glass
+# Performance Glass – PC 성능 모니터
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · **한국어** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md)
 
@@ -10,13 +10,15 @@ Windows 10 및 11(x64)용 경량 데스크톱 성능 모니터입니다. CPU, �
 
 앱 정보에서 Microsoft Store에 평점을 남기거나 GitHub에서 기능을 요청하고 버그를 신고할 수 있습니다.
 
+0.1.28 — 앱 이름에 한국어 기능 설명을 추가했습니다. GitHub 버전은 처음 설치할 때만 바탕 화면 바로 가기를 만듭니다.
+
 ## 다운로드
 
 최신 `PerformanceGlass-v*-Windows-x64-Setup.exe`를 실행하세요. 설치가 끝나면 **예**를 선택해 앱을 시작하거나 **아니요**를 선택해 종료할 수 있습니다. 같은 Windows 사용자 계정에서는 기존 ZIP 버전의 설정이 유지됩니다. GitHub 설치 프로그램은 서명되지 않았습니다.
 
 [GitHub Releases](https://github.com/nekomimiyks/PerformanceGlass/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9PJ34ZZHSD01)
 
-설치 프로그램은 바탕 화면 바로 가기를 만듭니다. GitHub 버전의 오른쪽 클릭 메뉴에서 기본값이 꺼짐인 자동 업데이트 확인을 켤 수 있습니다. 새 버전이 있으면 **업데이트**를 선택해 설치 프로그램을 다운로드하고 검증한 뒤 실행합니다.
+GitHub 버전은 처음 설치할 때만 바탕 화면 바로 가기를 만듭니다. GitHub 버전의 오른쪽 클릭 메뉴에서 기본값이 꺼짐인 자동 업데이트 확인을 켤 수 있습니다. 새 버전이 있으면 **업데이트**를 선택해 설치 프로그램을 다운로드하고 검증한 뒤 실행합니다.
 
 실행 중인 호환 로컬 WMI 공급자를 현재 권한으로 읽을 수 있으면 CPU 온도가 표시됩니다. GitHub 버전의 CPU 온도 도우미는 기본적으로 꺼져 있습니다. 도우미를 직접 켰을 때만 PawnIO 설치 또는 관리자 권한을 요청합니다.
 
@@ -52,7 +54,7 @@ Windows 10 및 11(x64)용 경량 데스크톱 성능 모니터입니다. CPU, �
 
 오른쪽 클릭 메뉴의 ‘이 앱 정보’에서 실행 중인 버전과 GitHub 및 Microsoft Store에 공개된 앱의 링크를 확인할 수 있습니다.
 
-Windows 로그인 시 자동 시작하는 경우를 포함해, 앱을 다시 시작하면 창의 위치, 크기, 표시 상태가 복원됩니다.
+Windows 로그인 시 자동으로 시작할 때도 저장된 위치와 크기로 그래프가 표시됩니다.
 
 Microsoft Store 버전은 실행 중 앱 업데이트로 닫히면 업데이트가 끝난 뒤 자동으로 다시 시작할 수 있습니다.
 

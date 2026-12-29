@@ -1,4 +1,4 @@
-# Performance Glass
+# Performance Glass – 电脑性能监视器
 
 [日本語](../../README.md) · [English](README.en.md) · **简体中文** · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md)
 
@@ -10,13 +10,15 @@
 
 在“关于此应用”中，可以前往 Microsoft Store 评价应用，或在 GitHub 上建议新功能和报告问题。
 
+0.1.28 — 应用名称现在包含本地化功能说明。GitHub 版仅在首次安装时创建桌面快捷方式，更新时不会恢复已删除的快捷方式。
+
 ## 下载
 
 运行最新版 `PerformanceGlass-v*-Windows-x64-Setup.exe`。安装完成后，选择“是”启动应用，选择“否”直接退出。在同一个 Windows 用户下，原 ZIP 版的设置会保留。GitHub 安装程序未签名。
 
 [GitHub Releases](https://github.com/nekomimiyks/PerformanceGlass/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9PJ34ZZHSD01)
 
-安装程序会创建桌面快捷方式。在 GitHub 版中，可通过右键菜单启用默认关闭的自动更新检查。发现新版本后，选择 **更新** 即可下载、验证并启动安装程序。
+GitHub 版仅在首次安装时创建桌面快捷方式。在 GitHub 版中，可通过右键菜单启用默认关闭的自动更新检查。发现新版本后，选择 **更新** 即可下载、验证并启动安装程序。
 
 应用可使用当前权限读取正在运行的本机兼容 WMI 提供程序时，会显示 CPU 温度。 GitHub 版的 CPU 温度辅助功能默认关闭。只有手动启用该功能时，应用才会询问是否安装 PawnIO 或申请管理员权限。
 
@@ -52,7 +54,7 @@
 
 从右键菜单打开“关于此应用”，可查看当前运行的版本，以及发布者在 GitHub 和 Microsoft Store 上的应用链接。
 
-下次启动应用时会恢复窗口的位置、大小和显示状态，包括登录 Windows 时自动启动。
+启动应用时（包括登录 Windows 时自动启动），始终按保存的位置和大小显示图表。
 
 Microsoft Store 版在运行期间因应用更新而关闭时，现在可以在更新完成后自动重新启动。
 

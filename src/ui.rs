@@ -392,7 +392,7 @@ impl App {
         } else {
             self.graph_icon
         };
-        let tip = wide(&format!("Performance Glass — {}", tr("クリックして表示")));
+        let tip = wide(&format!("{} — {}", tr("Performance Glass – PCパフォーマンスモニター"), tr("クリックして表示")));
         self.tray.szTip[..tip.len()].copy_from_slice(&tip);
         if Shell_NotifyIconW(NIM_ADD, &self.tray) == 0 {
             self.tray = zeroed();
@@ -602,7 +602,7 @@ unsafe fn cpu_message(hwnd: HWND, message: &str) {
     MessageBoxW(
         hwnd,
         wide(message).as_ptr(),
-        wide("Performance Glass").as_ptr(),
+        wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
         MB_ICONINFORMATION,
     );
 }
@@ -734,13 +734,14 @@ unsafe fn poll_cpu_sensor(hwnd: HWND, ptr: *mut App) {
     }
 }
 
-unsafe fn refresh_language(ptr: *mut App) {
+unsafe fn refresh_language(hwnd: HWND, ptr: *mut App) {
     (*ptr).frame_plot = None;
     i18n::select((*ptr).settings.language);
+    SetWindowTextW(hwnd, wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr());
     (*ptr).hover = None;
     (*ptr).tooltip.hide();
     (*ptr).fonts = Fonts::new((*ptr).scale);
-    let tip = wide(&format!("Performance Glass — {}", tr("クリックして表示")));
+    let tip = wide(&format!("{} — {}", tr("Performance Glass – PCパフォーマンスモニター"), tr("クリックして表示")));
     (*ptr).tray.szTip.fill(0);
     (&mut (*ptr).tray.szTip)[..tip.len()].copy_from_slice(&tip);
     if !(*ptr).tray.hWnd.is_null() {
@@ -861,7 +862,7 @@ unsafe fn apply_backup(hwnd: HWND, ptr: *mut App, restored: Settings) {
     // Synchronous WM_SIZE during the monitor change must not persist a temporary size.
     let was_changing = (*ptr).frame_changing;
     (*ptr).frame_changing = true;
-    refresh_language(ptr);
+    refresh_language(hwnd, ptr);
     refresh_tray(hwnd, ptr);
     let style = crate::window_style::with_frame(GetWindowLongW(hwnd, GWL_STYLE) as u32, frameless);
     SetWindowLongPtrW(hwnd, GWL_STYLE, style as isize);
@@ -930,7 +931,7 @@ unsafe fn backup_command(hwnd: HWND, ptr: *mut App, export: bool) {
             MessageBoxW(
                 hwnd,
                 wide(&format!("{} ({error})", tr("ファイルを選択できません。"))).as_ptr(),
-                wide("Performance Glass").as_ptr(),
+                wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
                 MB_ICONERROR,
             );
             return;
@@ -949,7 +950,7 @@ unsafe fn backup_command(hwnd: HWND, ptr: *mut App, export: bool) {
         MessageBoxW(
             hwnd,
             wide(tr(message)).as_ptr(),
-            wide("Performance Glass").as_ptr(),
+            wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
             icon,
         );
         return;
@@ -958,7 +959,7 @@ unsafe fn backup_command(hwnd: HWND, ptr: *mut App, export: bool) {
         MessageBoxW(
             hwnd,
             wide(tr("この設定バックアップを読み込めません。")).as_ptr(),
-            wide("Performance Glass").as_ptr(),
+            wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
             MB_ICONERROR,
         );
         return;
@@ -966,7 +967,7 @@ unsafe fn backup_command(hwnd: HWND, ptr: *mut App, export: bool) {
     let answer = MessageBoxW(
         hwnd,
         wide(tr("現在の設定をバックアップの内容で置き換えますか？")).as_ptr(),
-        wide("Performance Glass").as_ptr(),
+        wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
         MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
     );
     if answer == IDYES {
@@ -974,7 +975,7 @@ unsafe fn backup_command(hwnd: HWND, ptr: *mut App, export: bool) {
             MessageBoxW(
                 hwnd,
                 wide(tr("復元した設定を保存できません。")).as_ptr(),
-                wide("Performance Glass").as_ptr(),
+                wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
                 MB_ICONERROR,
             );
             return;
@@ -1013,7 +1014,7 @@ unsafe fn poll_updates(hwnd: HWND, ptr: *mut App) {
 }
 
 unsafe fn offer_update(hwnd: HWND, ptr: *mut App, version: updates::Version) {
-    let title = wide("Performance Glass");
+    let title = wide(tr("Performance Glass – PCパフォーマンスモニター"));
     let heading = wide(&i18n::message(
         "最新版 v{} が公開されています。",
         &version.to_string(),
@@ -1055,7 +1056,7 @@ unsafe fn update_error(hwnd: HWND) {
             "更新を開始できませんでした。設定メニューからもう一度お試しください。",
         ))
         .as_ptr(),
-        wide("Performance Glass").as_ptr(),
+        wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
         MB_ICONERROR,
     );
 }
@@ -1076,7 +1077,7 @@ unsafe fn command(hwnd: HWND, ptr: *mut App, id: usize) {
                 .checked_sub(401)
                 .and_then(|i| i18n::LANGUAGES.get(i))
                 .copied();
-            refresh_language(ptr);
+            refresh_language(hwnd, ptr);
             update_taskbar_icon(hwnd, ptr);
         }
         101..=105 => {
@@ -1107,7 +1108,7 @@ unsafe fn command(hwnd: HWND, ptr: *mut App, id: usize) {
                 MessageBoxW(
                     hwnd,
                     wide(&e).as_ptr(),
-                    wide("Performance Glass").as_ptr(),
+                    wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
                     MB_ICONERROR,
                 );
             }
@@ -1787,7 +1788,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
                 MessageBoxW(
                     hwnd,
                     wide(&error).as_ptr(),
-                    wide("Performance Glass").as_ptr(),
+                    wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
                     MB_ICONERROR,
                 );
             }
@@ -1913,6 +1914,16 @@ unsafe fn request_existing_window(class_name: &[u16]) {
     }
 }
 
+// AppLayout launches the Store app without arguments. Only an in-place Store
+// update resumes the previous session, including a deliberately hidden graph.
+fn startup_window_state(args: &[String], previous: WindowState) -> WindowState {
+    if args.iter().any(|arg| arg == store_restart::ARGUMENT) {
+        previous
+    } else {
+        WindowState::Normal
+    }
+}
+
 pub fn run(
     data: Arc<Mutex<History>>,
     cpu_temperature_state: Arc<AtomicBool>,
@@ -1988,6 +1999,10 @@ pub fn run(
                 .and_then(|i| args.get(i + 1))
                 .cloned()
         };
+        // Existing Store releases saved settings here. Do not offer a link on upgrade.
+        let fresh_store = !test_mode && !auto_start && args.len() == 1
+            && std::env::var_os("LOCALAPPDATA").is_some()
+            && crate::settings::path().parent().is_some_and(|dir| matches!(dir.try_exists(), Ok(false)));
         let mut settings = if test_mode {
             Settings::default()
         } else {
@@ -2106,7 +2121,7 @@ pub fn run(
         let hwnd = CreateWindowExW(
             0,
             class_name.as_ptr(),
-            wide("Performance Glass").as_ptr(),
+            wide(tr("Performance Glass – PCパフォーマンスモニター")).as_ptr(),
             if app.settings.frameless {
                 crate::window_style::with_frame(0, true)
             } else {
@@ -2155,6 +2170,11 @@ pub fn run(
         }
         if packaged && !test_mode {
             app.store_restart_status = Some(store_restart::register());
+            if fresh_store {
+                if let Ok(exe) = std::env::current_exe() {
+                    let _ = std::process::Command::new(exe.with_file_name("StoreShortcut.exe")).spawn();
+                }
+            }
         }
         app.tooltip.create(hwnd);
         app.theme(hwnd);
@@ -2170,7 +2190,8 @@ pub fn run(
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
             );
         }
-        let state = app.settings.window_state;
+        let state = startup_window_state(args, app.settings.window_state);
+        app.settings.window_state = state;
         let tray_minimized = state == WindowState::Minimized && app.settings.tray_only;
         if !tray_ok || (state != WindowState::Tray && !tray_minimized) {
             let command = match state {

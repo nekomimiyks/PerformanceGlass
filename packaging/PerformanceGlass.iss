@@ -7,7 +7,9 @@
 
 [Setup]
 AppId={{64907C07-E982-497B-9F16-4E6C06A68F08}
-AppName=Performance Glass
+AppName={code:ProductTitle}
+VersionInfoProductName=Performance Glass
+VersionInfoDescription=Performance Glass Setup
 AppVersion={#AppVersion}
 AppPublisher=nekomimiyks
 AppPublisherURL=https://github.com/nekomimiyks/PerformanceGlass
@@ -72,10 +74,101 @@ Source: "{#PackageDir}\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignore
 Source: "{#PackageDir}\cpu-sensor\*"; DestDir: "{app}\cpu-sensor"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\Performance Glass"; Filename: "{app}\PerformanceGlass.exe"
-Name: "{userdesktop}\Performance Glass"; Filename: "{app}\PerformanceGlass.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\{code:ProductTitle}"; Filename: "{app}\PerformanceGlass.exe"; WorkingDir: "{app}"; Check: ShouldCreateDesktopLink
+Name: "{userprograms}\{code:ProductTitle}"; Filename: "{app}\PerformanceGlass.exe"
 
 [Code]
+var
+  CreateDesktopLink: Boolean;
+  PreviousTitle: String;
+
+function WindowsUILanguage: Word;
+  external 'GetUserDefaultUILanguage@kernel32.dll stdcall';
+
+function ProductTitle(Param: String): String;
+var
+  Lang: Word;
+begin
+  Lang := WindowsUILanguage;
+  case Lang and $3FF of
+    $11: Result := 'Performance Glass – PCパフォーマンスモニター';
+    $12: Result := 'Performance Glass – PC 성능 모니터';
+    $04: if (Lang = $0404) or (Lang = $0C04) or (Lang = $1404) or (Lang = $7C04) then
+           Result := 'Performance Glass – 電腦效能監視器'
+         else Result := 'Performance Glass – 电脑性能监视器';
+    $07: Result := 'Performance Glass – PC-Leistungsmonitor';
+    $0C: Result := 'Performance Glass – Moniteur de performances PC';
+    $0A: Result := 'Performance Glass – Monitor de rendimiento del PC';
+    $16: Result := 'Performance Glass – Monitor de desempenho do PC';
+    $10: Result := 'Performance Glass – Monitor prestazioni PC';
+    $19: Result := 'Performance Glass – Монитор производительности ПК';
+    $21: Result := 'Performance Glass – Pemantau Kinerja PC';
+  else Result := 'Performance Glass – PC Performance Monitor';
+  end;
+end;
+
+function ShouldCreateDesktopLink: Boolean;
+begin
+  Result := CreateDesktopLink;
+end;
+
+function OwnLink(Path: String): Boolean;
+var
+  Shell, Link: Variant;
+begin
+  Result := False;
+  if not FileExists(Path) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Link := Shell.CreateShortcut(Path);
+    Result := (CompareText(Link.TargetPath, ExpandConstant('{app}\PerformanceGlass.exe')) = 0) and
+              (Link.Arguments = '');
+  except
+    Log('Could not verify shortcut ' + Path);
+  end;
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+begin
+  SetPreviousData(PreviousDataKey, 'ShortcutTitle', ProductTitle(''));
+end;
+
+procedure CheckInstall;
+begin
+  { Check before [Files] replaces the executable, including on silent upgrades. }
+  PreviousTitle := GetPreviousData('ShortcutTitle', 'Performance Glass');
+  if (ExtractFileName(PreviousTitle) <> PreviousTitle) or
+     (Pos('Performance Glass – ', PreviousTitle) <> 1) then
+    PreviousTitle := 'Performance Glass';
+  CreateDesktopLink :=
+    not RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{64907C07-E982-497B-9F16-4E6C06A68F08}_is1') and
+    not FileExists(ExpandConstant('{app}\PerformanceGlass.exe')) and
+    not FileExists(ExpandConstant('{userdesktop}\Performance Glass.lnk')) and
+    not FileExists(ExpandConstant('{userdesktop}\{code:ProductTitle}.lnk'));
+end;
+
+procedure MigrateLinks;
+var
+  OldDesktop, NewDesktop, OldStart: String;
+begin
+  OldDesktop := ExpandConstant('{userdesktop}\') + PreviousTitle + '.lnk';
+  NewDesktop := ExpandConstant('{userdesktop}\{code:ProductTitle}.lnk');
+  OldStart := ExpandConstant('{userprograms}\') + PreviousTitle + '.lnk';
+  if (PreviousTitle <> ProductTitle('')) and OwnLink(OldStart) and OwnLink(ExpandConstant('{userprograms}\{code:ProductTitle}.lnk')) then
+    DeleteFile(OldStart);
+  if OwnLink(OldDesktop) and not FileExists(NewDesktop) then
+    RenameFile(OldDesktop, NewDesktop);
+end;
+
+procedure RemoveMigratedLink;
+var
+  Path: String;
+begin
+  Path := ExpandConstant('{userdesktop}\{code:ProductTitle}.lnk');
+  if OwnLink(Path) then DeleteFile(Path);
+end;
+
+
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   RunValue = 'PerformanceGlass';
@@ -150,6 +243,8 @@ var
   ExistingCommand: String;
   ResultCode: Integer;
 begin
+  if CurStep = ssInstall then CheckInstall;
+  if CurStep = ssPostInstall then MigrateLinks;
   if CurStep = ssPostInstall then
   begin
     if RegQueryStringValue(HKCU, RunKey, RunValue, ExistingCommand) then
@@ -170,6 +265,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   ExistingCommand: String;
 begin
+  if CurUninstallStep = usUninstall then RemoveMigratedLink;
   if CurUninstallStep = usPostUninstall then
     if RegQueryStringValue(HKCU, RunKey, RunValue, ExistingCommand) then
       if CompareText(ExistingCommand, InstalledCommand) = 0 then

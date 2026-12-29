@@ -1,4 +1,4 @@
-# Performance Glass
+# Performance Glass – Moniteur de performances PC
 
 [日本語](../../README.md) · [English](README.en.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · **Français** · [Español](README.es.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md)
 
@@ -10,13 +10,15 @@ Le menu contextuel permet d’afficher l’icône uniquement dans la zone de not
 
 Dans « À propos », vous pouvez évaluer l’application dans le Microsoft Store et proposer une fonctionnalité ou signaler un bug sur GitHub.
 
+0.1.28 — Le nom de l’application indique sa fonction dans votre langue. La version GitHub crée un raccourci sur le bureau uniquement à la première installation.
+
 ## Téléchargement
 
 Lancez le dernier fichier `PerformanceGlass-v*-Windows-x64-Setup.exe`. À la fin, choisissez **Oui** pour ouvrir l’application ou **Non** pour quitter. Les réglages de la version ZIP sont conservés pour le même compte Windows. Le programme d’installation GitHub n’est pas signé.
 
 [GitHub Releases](https://github.com/nekomimiyks/PerformanceGlass/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9PJ34ZZHSD01)
 
-Le programme d’installation crée un raccourci sur le bureau. Dans la version GitHub, vous pouvez activer dans le menu contextuel la recherche automatique des mises à jour, désactivée par défaut. Sélectionnez **Mettre à jour** pour télécharger, vérifier et lancer le programme d’installation.
+La version GitHub crée un raccourci sur le bureau uniquement lors de la première installation. Dans la version GitHub, vous pouvez activer dans le menu contextuel la recherche automatique des mises à jour, désactivée par défaut. Sélectionnez **Mettre à jour** pour télécharger, vérifier et lancer le programme d’installation.
 
 La température du processeur s’affiche si les droits actuels permettent de lire un fournisseur WMI local compatible en cours d’exécution. L’assistant de température de la version GitHub est désactivé par défaut. L’application ne propose l’installation de PawnIO ou une élévation des droits qu’après activation manuelle.
 
@@ -52,7 +54,7 @@ Faites un clic droit et choisissez **Sauvegarder les paramètres** pour enregist
 
 « À propos de cette application » dans le menu contextuel affiche la version en cours et les liens vers les applications de l’éditeur sur GitHub et le Microsoft Store.
 
-La position, la taille et l’état d’affichage de la fenêtre sont restaurés au prochain démarrage, y compris à la connexion à Windows.
+Au démarrage de l’application, y compris à l’ouverture de session Windows, le graphique s’affiche à la position et à la taille enregistrées.
 
 La version Microsoft Store peut désormais se relancer automatiquement après une mise à jour qui la ferme pendant son exécution.
 
